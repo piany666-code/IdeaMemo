@@ -1,15 +1,8 @@
 package com.ldlywt.note.ui.page.home
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,17 +12,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AvTimer
@@ -39,8 +27,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,32 +49,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import coil.compose.AsyncImage
 import com.ldlywt.note.R
-import com.ldlywt.note.bean.Attachment
-import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.ConfirmDialog
-import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.component.SaltDragHandle
 import com.ldlywt.note.state.NoteState
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
-import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.SortTime
 import com.ldlywt.note.ui.page.input.ChatInputDialog
 import com.ldlywt.note.ui.page.router.Screen
-import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
@@ -99,7 +77,6 @@ import com.moriafly.salt.ui.popup.PopupMenuItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -112,19 +89,15 @@ fun AllNotePage(
 ) {
     val noteState: NoteState = LocalMemosState.current
     val memosViewModel = LocalMemosViewModel.current
-    val tags = LocalTags.current
-    var parentNoteForComment by rememberSaveable { mutableStateOf<NoteShowBean?>(null) }
     var showDateRangePicker by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
 
-    var isGalleryMode by rememberSaveable { mutableStateOf(false) }
     var selectionMode by rememberSaveable { mutableStateOf(false) }
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
     val selectedIds = remember { mutableStateListOf<Long>() }
 
     val sortTime by SharedPreferencesUtils.sortTime.collectAsState(SortTime.UPDATE_TIME_DESC)
-    val autoLink by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     var lastScrolledSortTime by rememberSaveable { mutableStateOf<SortTime?>(null) }
 
     fun exitSelectionMode() {
@@ -144,9 +117,6 @@ fun AllNotePage(
             }
         }
     }
-
-    // 状态管理：控制背景遮罩
-    var isInputActive by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         RYScaffold(
@@ -170,27 +140,13 @@ fun AllNotePage(
                         )
                     )
                 } else {
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        HomeTabTitle(
-                            selected = !isGalleryMode,
-                            text = stringResource(R.string.home_title_one),
-                            onClick = {
-                                isGalleryMode = false
-                                exitSelectionMode()
-                            }
+                    Text(
+                        text = stringResource(R.string.nav_home),
+                        style = SaltTheme.textStyles.main.copy(
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold
                         )
-                        HomeTabTitle(
-                            selected = isGalleryMode,
-                            text = stringResource(R.string.home_title_two),
-                            onClick = {
-                                isGalleryMode = true
-                                exitSelectionMode()
-                            }
-                        )
-                    }
+                    )
                 }
             },
             actions = {
@@ -232,7 +188,6 @@ fun AllNotePage(
                         dateRangeBlock = { showDateRangePicker = true },
                         onSortChanged = { scrollToTop(coroutineScope, listState) },
                         onBatchDelete = {
-                            isGalleryMode = false
                             selectionMode = true
                             selectedIds.clear()
                         }
@@ -240,118 +195,53 @@ fun AllNotePage(
                 }
             },
             content = {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        HomeSearchBar(
-                            onClick = {
-                                navController.navigate(Screen.Search) {
-                                    launchSingleTop = true
-                                }
+                Column(modifier = Modifier.fillMaxSize()) {
+                    HomeSearchBar(
+                        onClick = {
+                            navController.navigate(Screen.Search) {
+                                launchSingleTop = true
                             }
-                        )
-                        if (tags.isNotEmpty() && !isGalleryMode) {
-                            HomeTagRow(
-                                tags = tags,
-                                onClick = { navController.navigate(Screen.TagDetail(it)) }
+                        }
+                    )
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(
+                            count = noteState.notes.size,
+                            key = { index -> noteState.notes[index].note.noteId }
+                        ) { index ->
+                            val noteBean = noteState.notes[index]
+                            NoteCard(
+                                noteShowBean = noteBean,
+                                navHostController = navController,
+                                selectionMode = selectionMode,
+                                selected = selectedIds.contains(noteBean.note.noteId),
+                                onSelectedChange = { checked ->
+                                    if (checked) {
+                                        if (!selectedIds.contains(noteBean.note.noteId)) {
+                                            selectedIds.add(noteBean.note.noteId)
+                                        }
+                                    } else {
+                                        selectedIds.remove(noteBean.note.noteId)
+                                    }
+                                }
                             )
                         }
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (isGalleryMode) {
-                                val galleryNotes = remember(noteState.notes) {
-                                    noteState.notes.filter { note ->
-                                        note.note.attachments.any { it.type == Attachment.Type.IMAGE }
-                                    }
-                                }
-                                if (galleryNotes.isEmpty()) {
-                                    EmptyComponent(text = stringResource(R.string.gallery_empty_hint))
-                                } else {
-                                    LazyVerticalStaggeredGrid(
-                                        columns = StaggeredGridCells.Fixed(2),
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(horizontal = 8.dp)
-                                    ) {
-                                        items(galleryNotes, key = { it.note.noteId }) { noteBean ->
-                                            GalleryItem(noteBean) {
-                                                navController.navigate(Screen.MemoPreview(noteBean.note.noteId))
-                                            }
-                                        }
-                                        item {
-                                            Spacer(modifier = Modifier.height(100.dp))
-                                        }
-                                    }
-                                }
-                            } else {
-                                LazyColumn(
-                                    state = listState,
-                                    modifier = Modifier.fillMaxSize()
-                                ) {
-                                    items(
-                                        count = noteState.notes.size,
-                                        key = { index -> noteState.notes[index].note.noteId }
-                                    ) { index ->
-                                        val noteBean = noteState.notes[index]
-                                        NoteCard(
-                                            noteShowBean = noteBean,
-                                            navHostController = navController,
-                                            onCommentClick = {
-                                                parentNoteForComment = it
-                                                onExternalShowInputDialogChange(true)
-                                            },
-                                            selectionMode = selectionMode,
-                                            selected = selectedIds.contains(noteBean.note.noteId),
-                                            onSelectedChange = { checked ->
-                                                if (checked) {
-                                                    if (!selectedIds.contains(noteBean.note.noteId)) {
-                                                        selectedIds.add(noteBean.note.noteId)
-                                                    }
-                                                } else {
-                                                    selectedIds.remove(noteBean.note.noteId)
-                                                }
-                                            },
-                                            autoLink = autoLink
-                                        )
-                                    }
-                                    item {
-                                        Spacer(modifier = Modifier.height(100.dp))
-                                    }
-                                }
-                            }
+                        item {
+                            Spacer(modifier = Modifier.height(100.dp))
                         }
-                    }
-
-                    // 遮罩层：仅在输入框活跃时显示
-                    AnimatedVisibility(
-                        visible = isInputActive,
-                        enter = fadeIn(),
-                        exit = fadeOut()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-//                                .background(Color.Black.copy(alpha = 0.4f))
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) {
-                                    onExternalShowInputDialogChange(false)
-                                    parentNoteForComment = null
-                                }
-                        )
                     }
                 }
             }
         )
 
-        // 真实输入框：直接放在 Box 底部，不使用 Scaffold 的 bottomBar 以获得更好的 IME 同步
+        // 输入区常驻首页底部
         Box(modifier = Modifier.align(Alignment.BottomCenter)) {
             ChatInputDialog(
                 isShow = externalShowInputDialog,
-                parentNote = parentNoteForComment,
-                onExpandedChange = { isInputActive = it },
                 dismiss = {
                     onExternalShowInputDialogChange(false)
-                    parentNoteForComment = null
                 }
             )
         }
@@ -414,101 +304,6 @@ private fun HomeSearchBar(onClick: () -> Unit) {
             color = SaltTheme.colors.subText,
             fontSize = 14.sp
         )
-    }
-}
-
-@Composable
-private fun HomeTagRow(tags: List<com.ldlywt.note.bean.Tag>, onClick: (String) -> Unit) {
-    LazyRow(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(count = tags.size) { index ->
-            val tag = tags[index]
-            Text(
-                text = "#${tag.tag.removePrefix("#")}",
-                color = SaltTheme.colors.highlight,
-                fontSize = 12.sp,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(SaltTheme.colors.subBackground)
-                    .clickable { onClick(tag.tag) }
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
-            )
-        }
-    }
-}
-
-@Composable
-fun HomeTabTitle(
-    selected: Boolean,
-    text: String,
-    onClick: () -> Unit
-) {
-    val color by animateColorAsState(
-        targetValue = if (selected) SaltTheme.colors.text else SaltTheme.colors.subText,
-        animationSpec = tween(durationMillis = 300), label = "colorAnim"
-    )
-    val fontSize by animateFloatAsState(
-        targetValue = if (selected) 24f else 18f,
-        animationSpec = tween(durationMillis = 300), label = "fontSizeAnim"
-    )
-
-    Box(
-        modifier = Modifier
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) { onClick() }
-            .padding(vertical = 4.dp),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        Text(
-            text = text,
-            style = SaltTheme.textStyles.main.copy(
-                fontSize = fontSize.sp,
-                color = color,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-            )
-        )
-    }
-}
-
-@Composable
-fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .padding(6.dp)
-            .clickable { onClick() },
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
-    ) {
-        Column {
-            val firstImage = noteBean.note.attachments.firstOrNull { it.type == Attachment.Type.IMAGE }
-            if (firstImage != null) {
-                AsyncImage(
-                    model = File(firstImage.path),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 300.dp)
-                        .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
-                )
-            }
-            Text(
-                text = noteBean.note.content,
-                style = SaltTheme.textStyles.main.copy(
-                    fontSize = 14.sp,
-                    lineHeight = 18.sp
-                ),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(10.dp)
-            )
-        }
     }
 }
 

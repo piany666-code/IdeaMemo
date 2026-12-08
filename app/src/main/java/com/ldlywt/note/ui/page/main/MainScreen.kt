@@ -17,15 +17,11 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
@@ -61,7 +57,6 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.settings.HeatContent
 import com.ldlywt.note.ui.page.settings.SettingsHeadLayout
 import com.ldlywt.note.ui.page.settings.SettingsPage
-import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.launch
@@ -77,7 +72,8 @@ fun MainScreen(navController: NavHostController) {
     val view = LocalView.current
     val activity = LocalContext.current as? Activity
 
-    var showInputDialog by rememberSaveable { mutableStateOf(false) }
+    // 输入区常驻首页底部，冷启动即获得焦点
+    var showInputDialog by rememberSaveable { mutableStateOf(true) }
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
 
     BackHandler(enabled = true) {
@@ -149,8 +145,6 @@ fun MainScreen(navController: NavHostController) {
                 Spacer(Modifier.height(12.dp))
 
                 val extraItems = listOf(
-                    Triple(R.string.random_walk, Icons.Outlined.Explore, Screen.RandomWalk),
-                    Triple(R.string.gallery, Icons.Outlined.Photo, Screen.Gallery),
                     Triple(R.string.statistics, Icons.Outlined.BarChart, Screen.Statistics),
                     Triple(R.string.recycle_bin, Icons.Outlined.DeleteOutline, Screen.RecycleBin)
                 )
@@ -225,9 +219,8 @@ private fun MainPager(
                 onExternalShowInputDialogChange = onShowInputDialogChange
             )
 
-            1 -> TagListPage(navController = navController, onOpenDrawer = onOpenDrawer)
-            2 -> CalenderPage(navController = navController, onOpenDrawer = onOpenDrawer)
-            3 -> SettingsPage(navController = navController, onOpenDrawer = onOpenDrawer)
+            1 -> CalenderPage(navController = navController, onOpenDrawer = onOpenDrawer)
+            2 -> SettingsPage(navController = navController, onOpenDrawer = onOpenDrawer)
         }
     }
 }
@@ -241,11 +234,6 @@ enum class NavigationBarPath(
         route = R.string.nav_home.str,
         selectedIcon = Icons.Rounded.Home,
         unselectedIcon = Icons.Outlined.Home
-    ),
-    Tag(
-        route = R.string.nav_tag.str,
-        selectedIcon = Icons.AutoMirrored.Rounded.Label,
-        unselectedIcon = Icons.AutoMirrored.Outlined.Label
     ),
     Calendar(
         route = R.string.nav_calendar.str,

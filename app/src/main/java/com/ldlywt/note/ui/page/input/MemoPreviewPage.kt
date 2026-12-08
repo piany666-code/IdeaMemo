@@ -19,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,11 +50,9 @@ import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.LocalRootNavController
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
-import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toTime
 import com.moriafly.salt.ui.SaltTheme
-import dev.jeziellago.compose.markdowntext.MarkdownText
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.TextStyle
@@ -67,7 +64,6 @@ fun MemoPreviewPage(memoId: Long) {
     val memosViewModel = LocalMemosViewModel.current
     val memo by remember(memoId) { memosViewModel.getNoteShowBeanByIdFlow(memoId) }.collectAsState(initial = null)
     val navController = LocalRootNavController.current
-    val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
 
     DisposableEffect(Unit) {
         onDispose { AudioPlayback.stop() }
@@ -113,11 +109,6 @@ fun MemoPreviewPage(memoId: Long) {
                     }
                 },
                 actions = {
-                    IconButton(onClick = {
-                        navController.navigate(Screen.Share(memoId))
-                    }) {
-                        Icon(Icons.Outlined.Share, contentDescription = R.string.share.str, tint = SaltTheme.colors.text)
-                    }
                     IconButton(onClick = {
                         navController.navigate(Screen.InputDetail(memoId))
                     }) {
@@ -194,17 +185,6 @@ fun MemoPreviewPage(memoId: Long) {
                     .fillMaxWidth()
             ) {
                 val note = memo?.note
-                if (!note?.noteTitle.isNullOrBlank()) {
-                    Text(
-                        text = note!!.noteTitle!!,
-                        style = SaltTheme.textStyles.paragraph.copy(
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = SaltTheme.colors.text
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
                 if (note != null && note.updateTime > note.createTime) {
                     Text(
                         text = stringResource(R.string.updated_at, note.updateTime.toTime()),
@@ -215,15 +195,13 @@ fun MemoPreviewPage(memoId: Long) {
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                 }
-                MarkdownText(
-                    markdown = note?.content ?: "",
+                Text(
+                    text = note?.content ?: "",
                     style = SaltTheme.textStyles.paragraph.copy(
                         fontSize = 16.sp,
                         lineHeight = 26.sp,
                         color = SaltTheme.colors.text
-                    ),
-                    isTextSelectable = true,
-                    autoLink = autoLinkEnabled,
+                    )
                 )
             }
         }

@@ -53,7 +53,7 @@ fun StatisticsPage(navController: NavHostController) {
 
     val stats = remember(memos) {
         val totalNotes = memos.size
-        val totalChars = memos.sumOf { (it.note.noteTitle?.length ?: 0) + it.note.content.length }
+        val totalChars = memos.sumOf { it.note.content.length }
         val totalImages = memos.sumOf { it.note.attachments.size }
 
         val firstNoteTime = memos.minOfOrNull { it.note.createTime } ?: System.currentTimeMillis()
@@ -107,7 +107,7 @@ fun StatisticsPage(navController: NavHostController) {
 
 
         yearlyMemos.forEach { bean ->
-            val noteCharCount = (bean.note.noteTitle?.length ?: 0) + bean.note.content.length
+            val noteCharCount = bean.note.content.length
             maxNoteChars = maxOf(maxNoteChars, noteCharCount)
             minNoteChars = minOf(minNoteChars, noteCharCount)
 
@@ -143,7 +143,7 @@ fun StatisticsPage(navController: NavHostController) {
             calendar.get(Calendar.MONTH) + 1 == thisMonth
         }
         val monthlyTotalNotes = monthlyMemos.size
-        val monthlyCharCount = monthlyMemos.sumOf { (it.note.noteTitle?.length ?: 0) + it.note.content.length }
+        val monthlyCharCount = monthlyMemos.sumOf { it.note.content.length }
         val monthlyDayMap = mutableMapOf<String, Int>()
         val monthlyDayCharMap = mutableMapOf<String, Int>()
         val monthlyWordsMap = mutableMapOf<String, Int>()
@@ -152,7 +152,7 @@ fun StatisticsPage(navController: NavHostController) {
         var monthlyMinNoteChars = if (monthlyMemos.isNotEmpty()) Int.MAX_VALUE else 0
 
         monthlyMemos.forEach { bean ->
-            val noteCharCount = (bean.note.noteTitle?.length ?: 0) + bean.note.content.length
+            val noteCharCount = bean.note.content.length
             monthlyMaxNoteChars = maxOf(monthlyMaxNoteChars, noteCharCount)
             monthlyMinNoteChars = minOf(monthlyMinNoteChars, noteCharCount)
 

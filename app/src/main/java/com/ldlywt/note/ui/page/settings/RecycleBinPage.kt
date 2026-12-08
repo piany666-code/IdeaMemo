@@ -153,18 +153,6 @@ private fun RecycleBinItem(
         colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            if (!note.noteTitle.isNullOrBlank()) {
-                Text(
-                    text = note.noteTitle!!,
-                    style = SaltTheme.textStyles.paragraph.copy(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-            }
             Text(
                 text = note.content,
                 style = SaltTheme.textStyles.paragraph.copy(fontSize = 15.sp),

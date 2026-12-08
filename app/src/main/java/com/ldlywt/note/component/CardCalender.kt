@@ -30,10 +30,8 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.router.Screen
-import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.toMinute
 import com.moriafly.salt.ui.SaltTheme
-import dev.jeziellago.compose.markdowntext.MarkdownText
 
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -47,7 +45,6 @@ fun CardCalender(
 
     var openBottomSheet by rememberSaveable { mutableStateOf(false) }
     val note = noteShowBean.note
-    val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
 
     Card(
         colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
@@ -72,23 +69,12 @@ fun CardCalender(
                 style = SaltTheme.textStyles.paragraph.copy(fontWeight = FontWeight.SemiBold),
             )
             Spacer(modifier = Modifier.height(10.dp))
-            if (!note.noteTitle.isNullOrEmpty()) {
-                Text(
-                    text = note.noteTitle ?: "",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-            
-            MarkdownText(
-                markdown = note.content, 
+
+            Text(
+                text = note.content,
                 style = SaltTheme.textStyles.paragraph.copy(fontSize = 15.sp, lineHeight = 24.sp),
-                maxLines = 5, 
-                onTagClick = {
-                    navHostController.navigate(Screen.TagDetail(it))
-                },
-                autoLink = autoLinkEnabled,
+                maxLines = 5,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             
             if (note.attachments.any { it.type == Attachment.Type.IMAGE }) {
@@ -128,7 +114,6 @@ fun CardCalender(
 
 private val CalendarSheetActions = setOf(
     NoteSheetAction.Copy,
-    NoteSheetAction.Share,
     NoteSheetAction.Delete,
 )
 

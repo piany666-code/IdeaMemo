@@ -143,7 +143,6 @@ dependencies {
     // icons
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.palette.ktx)
     implementation(libs.material)
 
     // navigation component
@@ -167,14 +166,6 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.room.ktx)
 
-    // paging compose
-    implementation(libs.androidx.paging.runtime)
-    implementation(libs.androidx.paging.compose)
-    implementation(libs.androidx.paging.compose.android)
-
-    // splash screen
-    implementation(libs.androidx.splashscreen)
-
     // WorkManager
     implementation(libs.androidx.work.runtime.ktx)
 
@@ -187,9 +178,6 @@ dependencies {
     testImplementation(libs.ktor.client.mock)
     implementation(libs.ktor.serialization.kotlinx.json)
 
-    implementation(libs.ktor.server.core)
-    implementation(libs.ktor.server.cio)
-
     // serialization
     implementation(libs.kotlinx.serialization.json)
 
@@ -198,25 +186,10 @@ dependencies {
     implementation(libs.slf4j.simple)
 
     implementation(libs.okhttp)
-    implementation(libs.retrofit)
 
     implementation("org.zeroturnaround:zt-zip:1.15")
-    implementation("com.github.thegrizzlylabs:sardine-android:0.8")
 
     implementation("com.kizitonwose.calendar:compose:2.6.0")
     implementation("io.github.moriafly:salt-ui:2.0.0")
-    // Kotlin
-    implementation("androidx.biometric:biometric:1.4.0-alpha02")
-    // Kotlin
-    implementation("androidx.biometric:biometric-ktx:1.4.0-alpha02")
-
-    val markwon_version = "4.6.2"
-
-    implementation("io.noties.markwon:core:$markwon_version")
-    implementation("io.noties.markwon:ext-strikethrough:$markwon_version")
-    implementation("io.noties.markwon:ext-tables:$markwon_version")
-    implementation("io.noties.markwon:html:$markwon_version")
-    implementation("io.noties.markwon:linkify:$markwon_version")
     implementation("io.coil-kt:coil-compose:2.7.0")
-    implementation("com.github.jeziellago:Markwon:58aa5aba6a")
 }

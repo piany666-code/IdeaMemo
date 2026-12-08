@@ -21,27 +21,15 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.ldlywt.note.ui.page.PictureDisplayPage
-import com.ldlywt.note.ui.page.WelcomePage
 import com.ldlywt.note.ui.page.data.DataManagerPage
 import com.ldlywt.note.ui.page.input.MemoInputPage
 import com.ldlywt.note.ui.page.input.MemoPreviewPage
 import com.ldlywt.note.ui.page.main.MainScreen
 import com.ldlywt.note.ui.page.search.SearchPage
-import com.ldlywt.note.ui.page.settings.DonatePage
-import com.ldlywt.note.ui.page.settings.ExplorePage
-import com.ldlywt.note.ui.page.settings.GalleryPage
-import com.ldlywt.note.ui.page.settings.MoreInfoPage
 import com.ldlywt.note.ui.page.settings.RecycleBinPage
 import com.ldlywt.note.ui.page.settings.StatisticsPage
-import com.ldlywt.note.ui.page.share.SharePage
-import com.ldlywt.note.ui.page.tag.CommentListPage
 import com.ldlywt.note.ui.page.tag.DateRangePage
-import com.ldlywt.note.ui.page.tag.LocationDetailPage
-import com.ldlywt.note.ui.page.tag.TagDetailPage
-import com.ldlywt.note.ui.page.tag.TagListPage
-import com.ldlywt.note.ui.page.tag.YearDetailPage
 import com.ldlywt.note.utils.SettingsPreferences
-import com.ldlywt.note.utils.lunchMain
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.darkSaltColors
@@ -126,40 +114,14 @@ val LocalRootNavController = compositionLocalOf<NavHostController> { error("Not 
 fun NavHostContainer(
     navController: NavHostController,
 ) {
-    val firstLaunch by SettingsPreferences.firstLaunch.collectAsState(null)
-    if (firstLaunch == null) return
-
     NavHost(
         navController,
-        startDestination = if (firstLaunch == true) Screen.Welcome else Screen.Main,
+        startDestination = Screen.Main,
     ) {
-        composable<Screen.Welcome> {
-            WelcomePage(onAgree = {
-                lunchMain {
-                    SettingsPreferences.changeFirstLaunch(false)
-                    navController.navigate(Screen.Main) {
-                        popUpTo(Screen.Welcome) { inclusive = true }
-                    }
-                }
-            })
-        }
-        composable<Screen.Explore> {
-            ExplorePage(navHostController = navController)
-        }
-        composable<Screen.TagList> {
-            TagListPage(navController = navController)
-        }
-
         composable<Screen.Main> {
             MainScreen(navController = navController)
         }
 
-        composable<Screen.RandomWalk> {
-            ExplorePage(navHostController = navController)
-        }
-        composable<Screen.Gallery> {
-            GalleryPage(navHostController = navController)
-        }
         composable<Screen.Search> {
             SearchPage(navController = navController)
         }
@@ -169,31 +131,13 @@ fun NavHostContainer(
         composable<Screen.Statistics> {
             StatisticsPage(navController = navController)
         }
-        composable<Screen.MoreInfo> {
-            MoreInfoPage(navController = navController)
-        }
         composable<Screen.RecycleBin> {
             RecycleBinPage(navController = navController)
-        }
-
-        composable<Screen.TagDetail> { navBackStackEntry ->
-            val args = navBackStackEntry.toRoute<Screen.TagDetail>()
-            TagDetailPage(tag = args.tag, navController = navController)
-        }
-
-        composable<Screen.YearDetail> { navBackStackEntry ->
-            val args = navBackStackEntry.toRoute<Screen.YearDetail>()
-            YearDetailPage(year = args.year, navController = navController)
         }
 
         composable<Screen.DateRangePage> { navBackStackEntry ->
             val args = navBackStackEntry.toRoute<Screen.DateRangePage>()
             DateRangePage(startTime = args.startTime, endTime = args.endTime, navController = navController)
-        }
-
-        composable<Screen.LocationDetail> { navBackStackEntry ->
-            val args = navBackStackEntry.toRoute<Screen.LocationDetail>()
-            LocationDetailPage(location = args.location, navController = navController)
         }
 
         composable<Screen.PictureDisplay> { navBackStackEntry ->
@@ -209,20 +153,6 @@ fun NavHostContainer(
         composable<Screen.MemoPreview> { navBackStackEntry ->
             val args = navBackStackEntry.toRoute<Screen.MemoPreview>()
             MemoPreviewPage(args.id)
-        }
-
-        composable<Screen.Share> { navBackStackEntry ->
-            val args = navBackStackEntry.toRoute<Screen.Share>()
-            SharePage(args.id, navController)
-        }
-
-        composable<Screen.DonatePage> {
-            DonatePage(navController = navController)
-        }
-
-        composable<Screen.CommentList> { navBackStackEntry ->
-            val args = navBackStackEntry.toRoute<Screen.CommentList>()
-            CommentListPage(parentNoteId = args.parentNoteId, navController = navController)
         }
     }
 }

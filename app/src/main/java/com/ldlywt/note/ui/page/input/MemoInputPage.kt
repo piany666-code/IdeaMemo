@@ -9,7 +9,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,7 +26,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -64,7 +62,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.PopupProperties
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ldlywt.note.R
@@ -74,15 +71,12 @@ import com.ldlywt.note.component.RecordingBar
 import com.ldlywt.note.component.rememberAudioRecorderState
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
-import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.router.LocalRootNavController
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.handlePickFiles
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
@@ -113,9 +107,6 @@ fun MemoInputPage(
             )
         )
     }
-    var title by rememberSaveable { mutableStateOf(memo?.note?.noteTitle ?: "") }
-    val tagList = LocalTags.current.filterNot { it.isCityTag }
-    var tagMenuExpanded by remember { mutableStateOf(false) }
     var photoImageUri by remember { mutableStateOf<Uri?>(null) }
     val context = LocalContext.current
     val localDate = Instant.ofEpochMilli(memo?.note?.createTime ?: System.currentTimeMillis())
@@ -186,8 +177,6 @@ fun MemoInputPage(
                 newAttachments.any { it.path == old.path }
             }
             this.content = text.text
-            // 标题为可选项：空白时存 null，避免详情页/列表出现空标题占位
-            this.noteTitle = title.trim().ifBlank { null }
             this.updateTime = System.currentTimeMillis()
             this.attachments = newAttachments
             memosViewModel.insertOrUpdate(this, removedAttachments)
@@ -217,51 +206,6 @@ fun MemoInputPage(
                         onFinish = { recordState.finish() }
                     )
                 } else {
-                    if (tagList.isEmpty()) {
-                        IconButton(onClick = {
-                            text = text.copy(
-                                text.text.replaceRange(text.selection.min, text.selection.max, "#"),
-                                TextRange(text.selection.min + 1)
-                            )
-                        }) {
-                            Icon(
-                                Icons.Outlined.Tag,
-                                contentDescription = R.string.tag.str,
-                                tint = SaltTheme.colors.text
-                            )
-                        }
-                    } else {
-                        Box(modifier = Modifier.background(SaltTheme.colors.background)) {
-                            PopupMenu(
-                                expanded = tagMenuExpanded,
-                                onDismissRequest = { tagMenuExpanded = false },
-                                properties = PopupProperties(focusable = false)
-                            ) {
-                                tagList.forEach { tag ->
-                                    PopupMenuItem(
-                                        onClick = {
-                                            val tagText = "${tag.tag} "
-                                            text = text.copy(
-                                                text.text.replaceRange(
-                                                    text.selection.min, text.selection.max, tagText
-                                                ), TextRange(text.selection.min + tagText.length)
-                                            )
-                                            tagMenuExpanded = false
-                                        },
-                                        text = tag.tag
-                                    )
-                                }
-                            }
-                            IconButton(onClick = { tagMenuExpanded = !tagMenuExpanded }) {
-                                Icon(
-                                    Icons.Outlined.Tag,
-                                    contentDescription = R.string.tag.str,
-                                    tint = SaltTheme.colors.text
-                                )
-                            }
-                        }
-                    }
-
                     IconButton(onClick = {
                         pickMultipleMedia.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                     }) {
@@ -348,28 +292,6 @@ fun MemoInputPage(
                 focusedTextColor = SaltTheme.colors.text,
                 unfocusedTextColor = SaltTheme.colors.text
             )
-            OutlinedTextField(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                textStyle = SaltTheme.textStyles.paragraph.copy(
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text
-                ),
-                value = title,
-                colors = customTextFieldColors,
-                onValueChange = { title = it },
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.title_hint),
-                        color = SaltTheme.colors.subText,
-                        fontSize = 18.sp
-                    )
-                },
-                singleLine = true,
-            )
-
             OutlinedTextField(
                 modifier = Modifier
                     .fillMaxWidth()

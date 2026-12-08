@@ -4,10 +4,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
@@ -42,7 +41,6 @@ import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.toTime
 import com.moriafly.salt.ui.SaltTheme
-import dev.jeziellago.compose.markdowntext.MarkdownText
 
 enum class NoteCardFrom {
     SEARCH, TAG_DETAIL, COMMON,
@@ -54,13 +52,11 @@ fun NoteCard(
     noteShowBean: NoteShowBean,
     navHostController: NavHostController,
     from: NoteCardFrom = NoteCardFrom.COMMON,
-    onCommentClick: ((NoteShowBean) -> Unit)? = null,
     isCanNavigate: Boolean = true,
     highlightText: String = "",
     selectionMode: Boolean = false,
     selected: Boolean = false,
     onSelectedChange: ((Boolean) -> Unit)? = null,
-    autoLink: Boolean = true,
 ) {
 
     var openBottomSheet by rememberSaveable { mutableStateOf(false) }
@@ -76,8 +72,6 @@ fun NoteCard(
                 onClick = {
                     if (selectionMode) {
                         onSelectedChange?.invoke(!selected)
-                    } else if (note.parentNoteId != null) {
-                        navHostController.navigate(route = Screen.CommentList(note.parentNoteId!!))
                     } else {
                         navHostController.navigate(route = Screen.MemoPreview(noteShowBean.note.noteId))
                     }
@@ -96,33 +90,13 @@ fun NoteCard(
                 .fillMaxWidth()
                 .padding(12.dp)
         ) {
-            if (!note.noteTitle.isNullOrBlank()) {
-                Text(
-                    text = note.noteTitle!!,
-                    style = SaltTheme.textStyles.paragraph.copy(
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = SaltTheme.colors.text
-                    ),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-            }
-            MarkdownText(
-                markdown = note.content,
-                maxLines = if (isExpanded) 8 else Int.MAX_VALUE,
+            Text(
+                text = note.content,
                 style = SaltTheme.textStyles.paragraph.copy(
                     fontSize = 16.sp,
                     lineHeight = 26.sp,
                     color = SaltTheme.colors.text
-                ), onTagClick = {
-                    if (from == NoteCardFrom.COMMON && isCanNavigate) {
-                        navHostController.navigate(Screen.TagDetail(it))
-                    }
-                },
-                highlightText = highlightText,
-                autoLink = autoLink
+                )
             )
             // 添加展开/收起按钮
             if (note.content.length > 200) {
@@ -135,30 +109,6 @@ fun NoteCard(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
                 )
-            }
-
-            if (noteShowBean.parentNote != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color.Gray.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
-//                        .border(1.dp, SaltTheme.colors.subText.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
-//                        .clickable {
-//                            navHostController.navigate(route = Screen.InputDetail(noteShowBean.parentNote.noteId))
-//                        }
-                        .padding(8.dp)
-                ) {
-                    Text(
-                        text = noteShowBean.parentNote.content,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                        style = SaltTheme.textStyles.paragraph.copy(
-                            fontSize = 13.sp,
-                            color = SaltTheme.colors.subText
-                        )
-                    )
-                }
             }
 
             if (note.attachments.any { it.type == Attachment.Type.IMAGE }) {
@@ -218,7 +168,6 @@ fun NoteCard(
         navHostController = navHostController,
         noteShowBean = noteShowBean,
         show = openBottomSheet,
-        onCommentClick = onCommentClick,
         onDismissRequest = {
             openBottomSheet = false
         }

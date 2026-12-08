@@ -11,7 +11,6 @@ import com.ldlywt.note.db.dao.NoteDao
 import com.ldlywt.note.db.dao.NoteTagCrossRefDao
 import com.ldlywt.note.db.dao.TagDao
 import com.ldlywt.note.db.dao.TagNoteDao
-import com.ldlywt.note.utils.CityRegexUtils
 import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.utils.deleteAttachmentFile
 import com.ldlywt.note.ui.page.SortTime
@@ -63,8 +62,6 @@ class TagNoteRepo(
         }
     }
 
-    fun getAllRandom(): Flow<List<NoteShowBean>> = tagNoteDao.getAllRandom()
-
     fun queryAllNoteShowBeanList(): List<NoteShowBean> = tagNoteDao.getAllNoteWithTagList()
 
     fun countNoteListWithByTag(tagName: String): Int {
@@ -85,13 +82,6 @@ class TagNoteRepo(
         val tagList = TopicUtils.getTopicListByString(card.content)
         // REPLACE 插入会让 Room 删除旧笔记行并级联删除旧标签关联，先记录旧标签用于修正计数
         val oldTagNames = if (card.noteId == 0L) emptyList() else noteTagCrossRefDao.queryTagNamesByNoteId(card.noteId)
-//        if (card.locationInfo.isNullOrBlank()) {
-//            val pair = CityRegexUtils.getCityByString(card.content.trim())
-//            card.locationInfo = pair?.second
-//            if (card.locationInfo != null) {
-//                card.content = pair?.first ?: ""
-//            }
-//        }
         val noteId = noteDao.insert(card)
         if (tagList.isEmpty()) {
             val tempTag = Tag(tag = "")
@@ -251,16 +241,5 @@ class TagNoteRepo(
     fun getNotesByYear(year: String): Flow<List<NoteShowBean>> = tagNoteDao.getNotesByYear(year)
 
     fun getNotesByCreateTimeRange(startTime: Long, endTime: Long): Flow<List<NoteShowBean>> = tagNoteDao.getNotesByCreateTimeRange(startTime, endTime)
-
-
-    fun getAllLocationInfo(): Flow<List<String>> = noteDao.getAllLocationInfo()
-
-    fun getNotesByLocationInfo(targetInfo: String): Flow<List<NoteShowBean>> = noteDao.getNotesByLocationInfo(targetInfo)
-
-    fun clearLocationInfo(locationInfo: String) {
-        noteDao.clearLocationInfo(locationInfo)
-    }
-
-    fun getCommentsByParentId(parentNoteId: Long): Flow<List<NoteShowBean>> = tagNoteDao.getCommentsByParentId(parentNoteId)
 
 }

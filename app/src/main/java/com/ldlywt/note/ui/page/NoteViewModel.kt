@@ -53,11 +53,10 @@ class NoteViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) : 
 
 
     val state = combine(_state, _notes) { state, notes ->
-        val sortedNotes = notes.sortedWith(compareByDescending { it.note.isCollected }/*.thenBy { it. }*/)
         val filteredNotes = if (state.searchQuery.isBlank()) {
-            sortedNotes
+            notes
         } else {
-            sortedNotes.filter { it.doesMatchSearchQuery(state.searchQuery) }
+            notes.filter { it.doesMatchSearchQuery(state.searchQuery) }
         }
         getLocalDateMap(notes)
         state.copy(
@@ -185,22 +184,8 @@ class NoteViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) : 
     fun getNotesByYear(year: String): Flow<List<NoteShowBean>> = tagNoteRepo.getNotesByYear(year)
     fun getNotesByCreateTimeRange(startTime: Long, endTime: Long): Flow<List<NoteShowBean>> = tagNoteRepo.getNotesByCreateTimeRange(startTime, endTime)
 
-    fun getAllLocationInfo(): Flow<List<String>> = tagNoteRepo.getAllLocationInfo()
-
-    fun getNotesByLocationInfo(targetInfo: String): Flow<List<NoteShowBean>> = tagNoteRepo.getNotesByLocationInfo(targetInfo)
-
-    fun clearLocationInfo(locationInfo: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            tagNoteRepo.clearLocationInfo(locationInfo)
-        }
-    }
-
-    fun getCommentsByParentId(parentNoteId: Long): Flow<List<NoteShowBean>> = tagNoteRepo.getCommentsByParentId(parentNoteId)
-
 }
 
 val LocalMemosViewModel = compositionLocalOf<NoteViewModel> { error("Not Found") }
 
 val LocalMemosState = compositionLocalOf<NoteState> { error("Not Found") }
-
-val LocalTags = compositionLocalOf<List<Tag>> { error("Not Found") }

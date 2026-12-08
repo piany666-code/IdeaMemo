@@ -42,18 +42,10 @@ interface NoteDao {
 
     @Query("delete from Note")
     fun deleteAll()
-    @Transaction
-    @Query("SELECT DISTINCT location_info FROM Note WHERE is_deleted = 0 AND location_info IS NOT NULL AND location_info != ''")
-    fun getAllLocationInfo(): Flow<List<String>>
-    @Transaction
-    @Query("SELECT * FROM Note WHERE is_deleted = 0 AND location_info = :targetInfo")
-    fun getNotesByLocationInfo(targetInfo: String): Flow<List<NoteShowBean>>
+
     @Transaction
     @Query("SELECT * FROM Note WHERE is_deleted = 0 AND strftime('%Y-%m', create_time/1000) = :yearMonth")
     fun queryAllNotesByYearMonth(yearMonth: String): Flow<List<Note>>
-
-    @Query("UPDATE Note SET location_info = NULL WHERE location_info = :locationInfo")
-    fun clearLocationInfo(locationInfo: String)
 
 }
 

@@ -20,18 +20,15 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Send
-import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
@@ -60,32 +57,24 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.PopupProperties
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
-import com.ldlywt.note.bean.NoteShowBean
-import com.ldlywt.note.bean.Tag
-import com.ldlywt.note.component.PIconButton
 import com.ldlywt.note.component.AudioPlayback
+import com.ldlywt.note.component.PIconButton
 import com.ldlywt.note.component.RecordingBar
 import com.ldlywt.note.component.rememberAudioRecorderState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
-import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.utils.handlePickFiles
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -94,8 +83,6 @@ fun ChatInputDialog(
     isShow: Boolean,
     modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    parentNote: NoteShowBean? = null,
-    onExpandedChange: (Boolean) -> Unit = {},
     dismiss: () -> Unit
 ) {
     val softwareKeyboardController = LocalSoftwareKeyboardController.current
@@ -104,10 +91,7 @@ fun ChatInputDialog(
     val focusRequester = remember { FocusRequester() }
     var text by remember { mutableStateOf(TextFieldValue("")) }
     val context = LocalContext.current
-    var tagMenuExpanded by remember { mutableStateOf(false) }
-    var tagSearchQuery by remember { mutableStateOf<String?>(null) }
     var photoImageUri by remember { mutableStateOf<Uri?>(null) }
-    val tagList = LocalTags.current.filterNot { it.isCityTag }
     val memosViewModel = LocalMemosViewModel.current
     val memoInputViewModel = hiltViewModel<MemoInputViewModel>()
 
@@ -120,21 +104,14 @@ fun ChatInputDialog(
     var isFocused by remember { mutableStateOf(false) }
     val isActive by remember {
         derivedStateOf {
-            isShow || isFocused || text.text.isNotEmpty() ||
+            isFocused || text.text.isNotEmpty() ||
                 memoInputViewModel.uploadAttachments.isNotEmpty() || recordState.isRecording
         }
-    }
-    val isInteracting by remember {
-        derivedStateOf { isShow || isFocused || recordState.isRecording }
     }
 
     val density = LocalDensity.current
     val isImeVisible = WindowInsets.ime.getBottom(density) > 0
     var lastImeVisible by remember { mutableStateOf(false) }
-
-    LaunchedEffect(isInteracting) {
-        onExpandedChange(isInteracting)
-    }
 
     LaunchedEffect(isImeVisible) {
         if (lastImeVisible && !isImeVisible && isFocused && !recordState.isRecording) {
@@ -177,7 +154,7 @@ fun ChatInputDialog(
         AudioPlayback.stop()
         val content = text.text
         if (content.isNotBlank() || memoInputViewModel.uploadAttachments.isNotEmpty()) {
-            memosViewModel.insertOrUpdate(Note(content = content, attachments = memoInputViewModel.uploadAttachments.toList(), parentNoteId = parentNote?.note?.noteId))
+            memosViewModel.insertOrUpdate(Note(content = content, attachments = memoInputViewModel.uploadAttachments.toList()))
             text = TextFieldValue("")
             memoInputViewModel.clearAttachments()
         }
@@ -186,9 +163,11 @@ fun ChatInputDialog(
         dismiss()
     }
 
+    // 冷启动或重新展开时自动聚焦并弹出键盘，实现「打开就打字」
     LaunchedEffect(isShow) {
         if (isShow && !recordState.isRecording) {
-            focusRequester.requestFocus()
+            delay(150)
+            runCatching { focusRequester.requestFocus() }
             softwareKeyboardController?.show()
         }
     }
@@ -204,68 +183,6 @@ fun ChatInputDialog(
         dismiss()
     }
 
-    @OptIn(UnstableSaltApi::class)
-    @Composable
-    fun TagButton(tagList: List<Tag>) {
-        val filteredTags = remember(tagList, tagSearchQuery) {
-            if (tagSearchQuery == null) tagList else tagList.filter { it.tag.contains(tagSearchQuery!!, ignoreCase = true) }
-        }
-
-        fun insertTagText(tagContent: String) {
-            val newText = text.text.replaceRange(text.selection.min, text.selection.max, tagContent)
-            text = text.copy(newText, TextRange(text.selection.min + tagContent.length))
-        }
-
-        fun replaceTagText(tagContent: String) {
-            val cursorPos = text.selection.start
-            val textBeforeCursor = text.text.substring(0, cursorPos)
-            val lastHashIndex = textBeforeCursor.lastIndexOf('#')
-            if (lastHashIndex != -1) {
-                val replacement = "#${tagContent.removePrefix("#")} "
-                val newText = text.text.replaceRange(lastHashIndex, cursorPos, replacement)
-                text = text.copy(newText, TextRange(lastHashIndex + replacement.length))
-            }
-        }
-
-        val tagIcon = if (tagList.isEmpty()) Icons.Filled.Tag else Icons.Outlined.Tag
-        PIconButton(imageVector = tagIcon, contentDescription = stringResource(R.string.tag)) {
-            val cursorPos = text.selection.start
-            val textBeforeCursor = text.text.substring(0, cursorPos)
-            val lastHashIndex = textBeforeCursor.lastIndexOf('#')
-            val fragment = if (lastHashIndex != -1) textBeforeCursor.substring(lastHashIndex + 1) else null
-            if (fragment != null && !fragment.contains(" ") && !fragment.contains("\n")) {
-                tagSearchQuery = fragment
-                tagMenuExpanded = !tagMenuExpanded
-            } else {
-                insertTagText("#")
-                tagSearchQuery = ""
-                tagMenuExpanded = tagList.isNotEmpty()
-            }
-        }
-
-        if (filteredTags.isNotEmpty() && tagMenuExpanded) {
-            Box {
-                PopupMenu(
-                    modifier = Modifier.wrapContentHeight().heightIn(max = 400.dp),
-                    expanded = tagMenuExpanded,
-                    onDismissRequest = { tagMenuExpanded = false; tagSearchQuery = null },
-                    properties = PopupProperties(focusable = false)
-                ) {
-                    filteredTags.forEach { tag ->
-                        PopupMenuItem(
-                            onClick = {
-                                if (tagSearchQuery != null) replaceTagText(tag.tag) else insertTagText("#${tag.tag.removePrefix("#")} ")
-                                tagMenuExpanded = false
-                                tagSearchQuery = null
-                            },
-                            text = tag.tag
-                        )
-                    }
-                }
-            }
-        }
-    }
-
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -275,25 +192,6 @@ fun ChatInputDialog(
             .imePadding() // 核心：移除 animateContentSize 动画，实现零延迟随键盘升起
             .navigationBarsPadding()
     ) {
-        // 1. 引用回复内容 (活跃状态且有引用时显示)
-        if (isActive && parentNote != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 8.dp)
-                    .background(SaltTheme.colors.subBackground, RoundedCornerShape(6.dp))
-                    .border(1.dp, SaltTheme.colors.subText.copy(alpha = 0.1f), RoundedCornerShape(6.dp))
-                    .padding(8.dp)
-            ) {
-                Text(
-                    text = parentNote.note.content,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = SaltTheme.textStyles.paragraph.copy(fontSize = 12.sp, color = SaltTheme.colors.subText)
-                )
-            }
-        }
-
         if (recordState.isRecording) {
             RecordingBar(
                 elapsedMs = recordState.elapsedMs,
@@ -301,29 +199,12 @@ fun ChatInputDialog(
                 onFinish = { recordState.finish() }
             )
         } else {
-            // 2. 输入框区域
+            // 1. 输入框区域
             Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { it: TextFieldValue ->
                         text = it
-                        // 标签自动提示逻辑
-                        val cursor = it.selection.start
-                        val textBefore = it.text.substring(0, cursor)
-                        val lastHash = textBefore.lastIndexOf('#')
-                        if (lastHash != -1) {
-                            val fragment = textBefore.substring(lastHash + 1)
-                            if (fragment.contains(" ") || fragment.contains("\n")) {
-                                tagMenuExpanded = false
-                                tagSearchQuery = null
-                            } else {
-                                tagSearchQuery = fragment
-                                tagMenuExpanded = tagList.any { it.tag.contains(fragment, ignoreCase = true) }
-                            }
-                        } else {
-                            tagMenuExpanded = false
-                            tagSearchQuery = null
-                        }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -360,7 +241,7 @@ fun ChatInputDialog(
                 )
             }
 
-            // 3. 附件预览
+            // 2. 附件预览
             if (isActive && memoInputViewModel.uploadAttachments.isNotEmpty()) {
                 LazyRow(
                     modifier = Modifier.height(80.dp).padding(horizontal = 12.dp, vertical = 4.dp),
@@ -381,7 +262,7 @@ fun ChatInputDialog(
                 }
             }
 
-            // 4. 操作栏：默认始终展示核心按钮
+            // 3. 操作栏：导入图片 → 拍照 → 录音
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -390,8 +271,6 @@ fun ChatInputDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    // 核心功能按钮默认显示
-                    TagButton(tagList)
                     PIconButton(imageVector = Icons.Outlined.Image, contentDescription = stringResource(R.string.add_image)) {
                         pickMultipleMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }

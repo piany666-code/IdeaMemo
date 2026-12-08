@@ -9,7 +9,6 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.bean.NoteTagCrossRef
-import com.ldlywt.note.bean.Reminder
 import com.ldlywt.note.bean.Tag
 import kotlinx.coroutines.flow.Flow
 
@@ -20,7 +19,6 @@ interface TagNoteDao {
         observedEntities = [
             Note::class,
             Tag::class,
-            Reminder::class,
             NoteTagCrossRef::class,
         ]
     )
@@ -43,10 +41,6 @@ interface TagNoteDao {
     @Transaction
     @Query("SELECT * FROM Note WHERE is_deleted = 0 order by update_time desc")
     fun getAllNoteWithTagList(): List<NoteShowBean>
-
-    @Transaction
-    @Query("SELECT * FROM Note WHERE is_deleted = 0 ORDER BY RANDOM()")
-    fun getAllRandom(): Flow<List<NoteShowBean>>
 
     @Transaction
     @Query("SELECT * FROM Note WHERE is_deleted = 1 order by update_time desc")
@@ -101,9 +95,5 @@ interface TagNoteDao {
 
     @Query("SELECT * FROM note WHERE create_time BETWEEN :startTime AND :endTime AND is_deleted = 0 ORDER BY create_time DESC")
     fun getNotesByCreateTimeRange(startTime: Long, endTime: Long): Flow<List<NoteShowBean>>
-
-    @Transaction
-    @Query("SELECT * FROM Note WHERE is_deleted = 0 AND parent_note_id = :parentNoteId ORDER BY create_time DESC")
-    fun getCommentsByParentId(parentNoteId: Long): Flow<List<NoteShowBean>>
 
 }

@@ -41,14 +41,9 @@ object BackUp {
         val ideaMemoDir = root.findFile("IdeaMemo") ?: root.createDirectory("IdeaMemo") ?: root
 
         list.forEach { noteShowBean ->
-            val title = noteShowBean.note.noteTitle
             val content = noteShowBean.note.content
-            var fileName = if (!title.isNullOrBlank()) {
-                title.trim().take(50)
-            } else {
-                val snippet = if (content.length > 20) content.take(20) else content
-                snippet.trim().ifBlank { "note" }
-            }
+            val snippet = if (content.length > 20) content.take(20) else content
+            var fileName = snippet.trim().ifBlank { "note" }
             fileName = fileName.replace(Regex("[\\\\/:*?\"<>|\\r\\n]"), "_")
             val finalFileName = "${fileName}_${noteShowBean.note.createTime}.txt"
 
@@ -56,12 +51,6 @@ object BackUp {
             context.contentResolver.openOutputStream(file.uri)?.use { stream ->
                 val writer = BufferedWriter(OutputStreamWriter(stream))
                 writer.append("${noteShowBean.note.createTime.toTime()}\n")
-                if (!title.isNullOrBlank()) {
-                    writer.append("Title: ${title.trim()}\n")
-                }
-                if (!noteShowBean.note.locationInfo.isNullOrEmpty()) {
-                    writer.append(noteShowBean.note.locationInfo.plus("\n"))
-                }
                 writer.append(noteShowBean.note.content)
                 writer.close()
             }
@@ -103,12 +92,6 @@ object BackUp {
                 list.forEach { noteShowBean ->
                     val note = noteShowBean.note
                     writer.append("### ${note.createTime.toTime()}\n")
-                    if (!note.noteTitle.isNullOrBlank()) {
-                        writer.append("<!-- title: ${note.noteTitle!!.trim().replace("\n", " ")} -->\n")
-                    }
-                    if (!note.locationInfo.isNullOrEmpty()) {
-                        writer.append(note.locationInfo.plus("\n"))
-                    }
                     writer.append(note.content)
                     writer.append("\n\n")
                 }
@@ -192,10 +175,6 @@ object BackUp {
             ).format(Date(noteShowBean.note.createTime))
             val contentHtml =
                 noteShowBean.note.content.split("\n").joinToString("") { "<p>$it</p>" }
-            val titleHtml = noteShowBean.note.noteTitle
-                ?.takeIf { it.isNotBlank() }
-                ?.let { "<div class=\"title\">${it.trim()}</div>" }
-                ?: ""
             val tagListStr = noteShowBean.tagList.joinToString(" ") { "#${it.tag}" }
             val filesHtml =
                 noteShowBean.note.attachments
@@ -215,7 +194,6 @@ object BackUp {
             """
     <div class="memo" data-date="$dateMonth" data-tags="$tagListStr">
       <div class="time">$timeStr</div>
-      $titleHtml
       <div class="content">
         $contentHtml
       </div>
@@ -437,7 +415,6 @@ object BackUp {
                 memoElements.forEach { memoElement ->
                     try {
                         val timeElement = memoElement.select(".time").first()
-                        val titleElement = memoElement.select(".title").first()
                         val contentElement = memoElement.select(".content").first()
                         val filesElement = memoElement.select(".files").first()
                         val tagsAttr = memoElement.attr("data-tags")
@@ -514,7 +491,6 @@ object BackUp {
                             .map { Tag(tag = it) }
 
                         val note = Note(
-                            noteTitle = titleElement?.text()?.trim()?.ifBlank { null },
                             content = contentText,
                             createTime = createTime,
                             updateTime = createTime,
@@ -594,9 +570,6 @@ object BackUp {
     private val markdownHeaderRegex =
         Regex("(?m)^###\\s+(\\d{4}[/-]\\d{2}[/-]\\d{2} \\d{2}:\\d{2}(?::\\d{2})?)\\s*$")
 
-    private val markdownTitleRegex =
-        Regex("(?m)^<!--\\s*title:\\s*(.*?)\\s*-->\\s*\\n?")
-
     private fun parseImportedNotes(text: String, isMarkdown: Boolean): List<Pair<Note, List<Tag>>> {
         val headers = markdownHeaderRegex.findAll(text).toList()
         if (headers.isEmpty()) {
@@ -610,17 +583,11 @@ object BackUp {
             val body = text.substring(bodyStart, bodyEnd).trim('\n')
             val createTime = parseImportedTime(header.groupValues[1]) ?: System.currentTimeMillis()
 
-            var title: String? = null
-            var content = body
-            markdownTitleRegex.find(body)?.let { match ->
-                title = match.groupValues[1].trim().ifBlank { null }
-                content = body.removeRange(match.range).trim('\n')
-            }
-            if (content.isBlank() && title == null) return@forEachIndexed
+            val content = body
+            if (content.isBlank()) return@forEachIndexed
 
             result.add(
                 Note(
-                    noteTitle = title,
                     content = content,
                     createTime = createTime,
                     updateTime = createTime
@@ -633,7 +600,6 @@ object BackUp {
     private fun parseSingleNote(text: String, isMarkdown: Boolean): Pair<Note, List<Tag>> {
         val lines = text.trim('\n').lines().toMutableList()
         var createTime = System.currentTimeMillis()
-        var title: String? = null
 
         if (lines.isNotEmpty()) {
             parseImportedTime(lines.first().trim())?.let {
@@ -641,18 +607,9 @@ object BackUp {
                 lines.removeAt(0)
             }
         }
-        if (lines.isNotEmpty() && lines.first().startsWith("Title: ")) {
-            title = lines.first().removePrefix("Title: ").trim().ifBlank { null }
-            lines.removeAt(0)
-        }
-        if (title == null && isMarkdown && lines.firstOrNull()?.startsWith("# ") == true) {
-            title = lines.first().removePrefix("# ").trim().ifBlank { null }
-            lines.removeAt(0)
-        }
 
         val content = lines.joinToString("\n").trim('\n')
         return Note(
-            noteTitle = title,
             content = content,
             createTime = createTime,
             updateTime = createTime

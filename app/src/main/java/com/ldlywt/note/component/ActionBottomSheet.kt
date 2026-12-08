@@ -18,7 +18,6 @@ import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.LocalMemosViewModel
-import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.BackUp
 import com.ldlywt.note.utils.ExportMarkDownContract
 import com.ldlywt.note.utils.copy
@@ -33,10 +32,10 @@ import kotlinx.coroutines.launch
 
 /**
  * 长按笔记后底部弹框里可用的操作项。
- * 允许调用方按页面场景裁剪，例如日历页只需要「复制 / 分享 / 删除」。
+ * 允许调用方按页面场景裁剪，例如日历页只需要「复制 / 删除」。
  */
 enum class NoteSheetAction {
-    Comment, Copy, Share, Delete, Export;
+    Copy, Delete, Export;
 
     companion object {
         /** 默认展示全部操作项，保持原有行为。 */
@@ -50,7 +49,6 @@ fun ActionBottomSheet(
     navHostController: NavHostController,
     noteShowBean: NoteShowBean,
     show: Boolean,
-    onCommentClick: ((NoteShowBean) -> Unit)? = null,
     onNoteDeleted: (() -> Unit)? = null,
     actions: Set<NoteSheetAction> = NoteSheetAction.All,
     onDismissRequest: () -> Unit
@@ -82,18 +80,6 @@ fun ActionBottomSheet(
             dragHandle = { SaltDragHandle() }
         ) {
             LazyColumn(Modifier.fillMaxWidth()) {
-                if (NoteSheetAction.Comment in actions) {
-                    item {
-                        Item(
-                            onClick = {
-                                onCommentClick?.invoke(noteShowBean)
-                                onDismissRequest()
-                            },
-                            text = stringResource(R.string.comment)
-                        )
-                    }
-                }
-
                 if (NoteSheetAction.Copy in actions) {
                     item {
                         Item(
@@ -102,18 +88,6 @@ fun ActionBottomSheet(
                                 onDismissRequest()
                             },
                             text = stringResource(R.string.copy)
-                        )
-                    }
-                }
-
-                if (NoteSheetAction.Share in actions) {
-                    item {
-                        Item(
-                            onClick = {
-                                navHostController.navigate(Screen.Share(noteShowBean.note.noteId))
-                                onDismissRequest()
-                            },
-                            text = stringResource(R.string.share)
                         )
                     }
                 }

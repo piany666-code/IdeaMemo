@@ -56,11 +56,7 @@ fun shareApp(context: Context) {
 }
 
 fun copy(note: Note) {
-    val text = if (note.noteTitle.isNullOrEmpty()) {
-        note.content
-    } else {
-        (note.noteTitle ?: "") + "\n\n" + note.content
-    }
+    val text = note.content
     //获取剪切板管理器
     val cm: ClipboardManager = App.instance.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     //设置内容到剪切板

@@ -43,17 +43,3 @@ object TopicUtils {
         return tagSet.map { Tag(tag = it) }
     }
 }
-
-object CityRegexUtils {
-    fun getCityByString(input: String): Pair<String, String>? {
-        val lastIndex = input.lastIndexOf('@')
-
-        if (lastIndex != -1 && lastIndex < input.length - 1) {
-            val beforeLastAt = input.substring(0, lastIndex)
-            val afterLastAt = input.substring(lastIndex + 1)
-            return Pair(beforeLastAt, afterLastAt)
-        }
-
-        return Pair(input, "")
-    }
-}
