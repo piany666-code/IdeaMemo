@@ -28,7 +28,6 @@ object DatabaseModule {
 
     private fun buildDatabase(context: Context) =
         Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, DATABASE_NAME)
-            .fallbackToDestructiveMigration()
             .addCallback(CALLBACK)
             .build()
 

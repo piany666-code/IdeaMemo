@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">IdeaMemo</string>
+    <string name="app_name" translatable="false">记了</string>
     <string name="all_note">Note</string>
     <string name="cancel">Cancel</string>
     <string name="explore">Explore</string>

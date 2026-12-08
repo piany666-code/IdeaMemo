@@ -26,11 +26,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.ldlywt.note"
+        applicationId = "com.piany666.worklog"
         minSdk = 26
         targetSdk = 36
-        versionCode = 314
-        versionName = "3.1.4"
+        versionCode = 1
+        versionName = "0.1"
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -99,7 +99,7 @@ android {
         variant.outputs
             .map { it as com.android.build.gradle.internal.api.BaseVariantOutputImpl }
             .forEach { output ->
-                val outputFileName = "IdeaMemo-${variant.baseName}-${variant.versionName}.apk"
+                val outputFileName = "记了-${variant.baseName}-${variant.versionName}.apk"
                 println("OutputFileName: $outputFileName")
                 output.outputFileName = outputFileName
             }
