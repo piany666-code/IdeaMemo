@@ -11,10 +11,10 @@ internal fun summaryRunLabel(pendingCount: Int, runState: SummaryRunState): Stri
         stringResource(R.string.ai_running, state.day, state.index, state.total)
 
     is SummaryRunState.Finished ->
-        if (state.failed > 0) {
-            stringResource(R.string.ai_finished_with_failure, state.success, state.remaining)
-        } else {
-            stringResource(R.string.ai_finished, state.success, state.remaining)
+        when {
+            state.failed > 0 -> stringResource(R.string.ai_finished_with_failure, state.success, state.remaining)
+            state.success == 0 && state.remaining == 0 -> stringResource(R.string.ai_nothing_to_do)
+            else -> stringResource(R.string.ai_finished, state.success, state.remaining)
         }
 
     SummaryRunState.Idle ->

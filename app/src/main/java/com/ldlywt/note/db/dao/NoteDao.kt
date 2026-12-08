@@ -55,6 +55,7 @@ interface NoteDao {
                MAX(update_time) AS max_update_time
         FROM Note
         WHERE is_deleted = 0
+          AND is_summary = 0
         GROUP BY day
         ORDER BY day ASC
         """
@@ -68,6 +69,7 @@ interface NoteDao {
                MAX(update_time) AS max_update_time
         FROM Note
         WHERE is_deleted = 0
+          AND is_summary = 0
         GROUP BY day
         ORDER BY day ASC
         """
@@ -78,11 +80,27 @@ interface NoteDao {
         """
         SELECT * FROM Note
         WHERE is_deleted = 0
+          AND is_summary = 0
           AND date(create_time/1000, 'unixepoch', 'localtime') = :date
         ORDER BY create_time ASC
         """
     )
     suspend fun getNotesOfDay(date: String): List<Note>
+
+    @Query("SELECT * FROM Note WHERE note_id = :id LIMIT 1")
+    suspend fun queryByIdOrNull(id: Long): Note?
+
+    @Query(
+        """
+        SELECT * FROM Note
+        WHERE is_deleted = 0
+          AND is_summary = 1
+          AND date(create_time/1000, 'unixepoch', 'localtime') = :date
+        ORDER BY note_id ASC
+        LIMIT 1
+        """
+    )
+    suspend fun getSummaryNoteByDay(date: String): Note?
 
 }
 

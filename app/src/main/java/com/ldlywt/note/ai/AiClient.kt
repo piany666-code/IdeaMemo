@@ -7,6 +7,7 @@ import io.ktor.client.plugins.timeout
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
@@ -18,6 +19,7 @@ import javax.inject.Singleton
 enum class AiError {
     NOT_CONFIGURED,
     UNAUTHORIZED,
+    BAD_REQUEST,
     NOT_FOUND,
     RATE_LIMITED,
     SERVER,
@@ -43,11 +45,13 @@ class AiClient @Inject constructor(
         timeoutSeconds: Long,
         systemPrompt: String,
         userPrompt: String,
+        images: List<ChatImage> = emptyList(),
     ): AiResult {
         if (apiKey.isBlank() || baseUrl.isBlank() || model.isBlank()) {
             return AiResult.Failure(AiError.NOT_CONFIGURED)
         }
         val requestTimeout = timeoutSeconds.coerceAtLeast(30) * 1_000
+        Log.i(TAG, "chat request: model=$model, images=${images.size}")
         return try {
             val response = client.post(chatEndpoint(baseUrl)) {
                 contentType(ContentType.Application.Json)
@@ -61,24 +65,28 @@ class AiClient @Inject constructor(
                         model = model,
                         messages = listOf(
                             ChatMessage(role = "system", content = systemPrompt),
-                            ChatMessage(role = "user", content = userPrompt),
+                            ChatMessage(role = "user", content = userPrompt, images = images),
                         ),
                     )
                 )
             }
 
             if (!response.status.isSuccess()) {
-                Log.w(TAG, "AI request failed with HTTP ${response.status.value}")
+                val errorBody = runCatching { response.bodyAsText() }.getOrDefault("")
+                Log.w(TAG, "AI request failed with HTTP ${response.status.value}: ${errorBody.take(300)}")
                 return AiResult.Failure(classifyHttpError(response.status.value))
             }
 
-            val content = runCatching { response.body<ChatResponse>() }
-                .getOrNull()
+            val body = runCatching { response.body<ChatResponse>() }.getOrNull()
+            val content = body
                 ?.choices
                 ?.firstOrNull()
                 ?.message
                 ?.content
                 ?.trim()
+            body?.usage?.let {
+                Log.i(TAG, "AI usage: prompt=${it.promptTokens}, completion=${it.completionTokens}, total=${it.totalTokens}")
+            }
             if (content.isNullOrBlank()) {
                 AiResult.Failure(AiError.EMPTY_RESPONSE)
             } else {
@@ -93,6 +101,7 @@ class AiClient @Inject constructor(
     }
 
     private fun classifyHttpError(status: Int): AiError = when (status) {
+        400, 422 -> AiError.BAD_REQUEST
         401, 403 -> AiError.UNAUTHORIZED
         404 -> AiError.NOT_FOUND
         429 -> AiError.RATE_LIMITED

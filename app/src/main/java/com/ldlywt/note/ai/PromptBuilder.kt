@@ -26,6 +26,7 @@ object PromptBuilder {
         成果：……（没有则写“无”）
         问题：……
         计划：……
+        4. 如果随消息附带图片，请结合图片内容：截图读出关键文字，图表读出关键数据和趋势；看不清的信息写“待补充”。
     """.trimIndent()
 
     fun build(day: String, notes: List<Note>): AiPrompt {

@@ -8,6 +8,7 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.bean.Tag
+import com.ldlywt.note.db.repo.SummaryRepository
 import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.state.NoteState
 import com.ldlywt.note.ui.page.settings.Level
@@ -38,7 +39,10 @@ enum class SortTime {
 }
 
 @HiltViewModel
-class NoteViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) : ViewModel() {
+class NoteViewModel @Inject constructor(
+    private val tagNoteRepo: TagNoteRepo,
+    private val summaryRepository: SummaryRepository,
+) : ViewModel() {
 
     val sortTime = SharedPreferencesUtils.sortTime
 
@@ -149,6 +153,8 @@ class NoteViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) : 
             tagNoteRepo.insertOrUpdate(note)
             // 笔记保存成功后再清理被移除的附件文件
             tagNoteRepo.deleteUnreferencedAttachmentFiles(removedAttachments)
+            // 编辑总结记录时同步摘要页内容
+            summaryRepository.syncContentFromNote(note)
         }
     }
 

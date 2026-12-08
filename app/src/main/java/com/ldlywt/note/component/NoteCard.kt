@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Card
@@ -25,22 +26,31 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
+import android.widget.Toast
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
+import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.toTime
 import com.moriafly.salt.ui.SaltTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class NoteCardFrom {
     SEARCH, TAG_DETAIL, COMMON,
@@ -62,6 +72,9 @@ fun NoteCard(
     var openBottomSheet by rememberSaveable { mutableStateOf(false) }
     var isExpanded by rememberSaveable { mutableStateOf(true) }
     val note = noteShowBean.note
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val memosViewModel = LocalMemosViewModel.current
     Card(
         colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
         modifier = Modifier
@@ -90,6 +103,24 @@ fun NoteCard(
                 .fillMaxWidth()
                 .padding(12.dp)
         ) {
+            if (note.isSummary) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Outlined.AutoAwesome,
+                        contentDescription = null,
+                        tint = SaltTheme.colors.highlight,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.ai_summary_badge),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = SaltTheme.colors.highlight
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+            }
             Text(
                 text = note.content,
                 style = SaltTheme.textStyles.paragraph.copy(
@@ -128,6 +159,43 @@ fun NoteCard(
                     }
                 }
             }
+
+            val refs = noteShowBean.summaryRefs.sortedBy { it.orderIndex }
+            if (refs.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.ai_refs_title),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = SaltTheme.colors.subText
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                refs.forEach { ref ->
+                    Text(
+                        text = "· ${ref.sourceTime.toTime().substringAfter(' ')} ${ref.sourcePreview}",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                scope.launch {
+                                    val exists = withContext(Dispatchers.IO) {
+                                        memosViewModel.getNoteShowBeanById(ref.sourceNoteId) != null
+                                    }
+                                    if (exists) {
+                                        navHostController.navigate(Screen.MemoPreview(ref.sourceNoteId))
+                                    } else {
+                                        Toast.makeText(context, R.string.ai_ref_deleted, Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            }
+                            .padding(vertical = 3.dp),
+                        fontSize = 12.sp,
+                        color = SaltTheme.colors.highlight,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),

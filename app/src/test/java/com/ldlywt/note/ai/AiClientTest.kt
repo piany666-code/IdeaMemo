@@ -52,6 +52,41 @@ class AiClientTest {
         assertTrue(capturedBody.contains("\"model\":\"test-model\""))
         assertTrue(capturedBody.contains("\"max_tokens\":1200"))
         assertTrue(capturedBody.contains("\"role\":\"system\""))
+        assertTrue(capturedBody.contains("\"content\":\"user\""))
+    }
+
+    @Test
+    fun `sends images as content parts`() = runBlocking {
+        var capturedBody = ""
+        val engine = MockEngine { request ->
+            capturedBody = (request.body as TextContent).text
+            respond(
+                content = """{"choices":[{"message":{"role":"assistant","content":"ok"}}]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val client = HttpClient(engine) {
+            install(ContentNegotiation) { json(AiJson) }
+        }
+
+        AiClient(client).complete(
+            apiKey = "sk-test",
+            baseUrl = "https://api.example.com/v1",
+            model = "vision-model",
+            timeoutSeconds = 60,
+            systemPrompt = "system",
+            userPrompt = "user",
+            images = listOf(
+                ChatImage(dataUrl = "data:image/jpeg;base64,QUJD", caption = "图片1（09:00）：")
+            ),
+        )
+
+        assertTrue(capturedBody.contains("\"type\":\"text\""))
+        assertTrue(capturedBody.contains("图片1（09:00）："))
+        assertTrue(capturedBody.contains("\"type\":\"image_url\""))
+        assertTrue(capturedBody.contains("data:image/jpeg;base64,QUJD"))
+        assertTrue(capturedBody.contains("\"detail\":\"low\""))
     }
 
     @Test

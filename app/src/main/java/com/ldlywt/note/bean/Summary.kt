@@ -28,4 +28,5 @@ data class Summary(
     @ColumnInfo(name = "generated_at") var generatedAt: Long = 0,
     @ColumnInfo(name = "source_max_update_time") var sourceMaxUpdateTime: Long = 0,
     @ColumnInfo(name = "source_note_count") var sourceNoteCount: Int = 0,
+    @ColumnInfo(name = "summary_note_id") var summaryNoteId: Long = 0,
 )

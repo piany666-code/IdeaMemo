@@ -239,6 +239,9 @@
 
     <!-- AI 总结 -->
     <string name="ai_summary">AI 总结</string>
+    <string name="ai_summary_badge">AI 总结</string>
+    <string name="ai_refs_title">引用记录</string>
+    <string name="ai_ref_deleted">原记录已删除</string>
     <string name="ai_settings">AI 总结</string>
     <string name="ai_api_key">API Key</string>
     <string name="ai_api_key_not_set">未设置</string>
@@ -249,6 +252,7 @@
     <string name="ai_summarize_now">立即总结一次</string>
     <string name="ai_open_summary">查看摘要</string>
     <string name="ai_pending_days">待总结 %1$d 天</string>
+    <string name="ai_nothing_to_do">没有需要总结的记录</string>
     <string name="ai_all_done">所有往日记录都已总结</string>
     <string name="ai_running">正在总结 %1$s（%2$d/%3$d）</string>
     <string name="ai_finished">本次完成 %1$d 天，剩余 %2$d 天</string>
@@ -265,6 +269,7 @@
     <string name="ai_empty_message">每天首次打开 App 会自动整理往日记录，也可以点“立即总结一次”。</string>
     <string name="ai_error_not_configured">未配置 API Key</string>
     <string name="ai_error_unauthorized">API Key 无效或无权限</string>
+    <string name="ai_error_bad_request">请求被拒绝，请检查模型名或参数</string>
     <string name="ai_error_not_found">接口地址或模型名不正确</string>
     <string name="ai_error_rate_limited">调用过于频繁，请稍后再试</string>
     <string name="ai_error_server">服务异常，请稍后再试</string>

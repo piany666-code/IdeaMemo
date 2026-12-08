@@ -287,6 +287,7 @@ private fun SummaryCard(
 private fun aiErrorText(code: String?): String = when (code) {
     AiError.NOT_CONFIGURED.name -> stringResource(R.string.ai_error_not_configured)
     AiError.UNAUTHORIZED.name -> stringResource(R.string.ai_error_unauthorized)
+    AiError.BAD_REQUEST.name -> stringResource(R.string.ai_error_bad_request)
     AiError.NOT_FOUND.name -> stringResource(R.string.ai_error_not_found)
     AiError.RATE_LIMITED.name -> stringResource(R.string.ai_error_rate_limited)
     AiError.SERVER.name -> stringResource(R.string.ai_error_server)

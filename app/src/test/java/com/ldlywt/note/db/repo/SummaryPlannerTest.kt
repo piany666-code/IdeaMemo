@@ -55,4 +55,14 @@ class SummaryPlannerTest {
 
         assertEquals(0, computePendingDays(days, emptyList(), today).size)
     }
+
+    @Test
+    fun `manual run can include today`() {
+        val days = listOf(DayRecordCount("2026-12-08", 1, 100L))
+
+        val pending = computePendingDays(days, emptyList(), today, includeToday = true)
+
+        assertEquals(1, pending.size)
+        assertEquals("2026-12-08", pending.single().day)
+    }
 }

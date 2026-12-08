@@ -24,4 +24,7 @@ interface SummaryDao {
 
     @Query("DELETE FROM Summary WHERE date = :date")
     suspend fun deleteByDate(date: String)
+
+    @Query("UPDATE Summary SET content = :content WHERE summary_note_id = :summaryNoteId")
+    suspend fun updateContentByNoteId(summaryNoteId: Long, content: String)
 }

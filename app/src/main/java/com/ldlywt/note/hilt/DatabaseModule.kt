@@ -8,6 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.ldlywt.note.db.AppDatabase
 import com.ldlywt.note.db.dao.NoteDao
 import com.ldlywt.note.db.dao.SummaryDao
+import com.ldlywt.note.db.dao.SummaryRefDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -35,11 +36,15 @@ object DatabaseModule {
     @Singleton
     fun provideSummaryDao(database: AppDatabase): SummaryDao = database.getSummaryDao()
 
+    @Provides
+    @Singleton
+    fun provideSummaryRefDao(database: AppDatabase): SummaryRefDao = database.getSummaryRefDao()
+
     private const val DATABASE_NAME = "ssndb"
 
     private fun buildDatabase(context: Context) =
         Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, DATABASE_NAME)
-            .addMigrations(MIGRATION_3_4)
+            .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
             .addCallback(CALLBACK)
             .build()
 
@@ -61,6 +66,31 @@ object DatabaseModule {
                 """.trimIndent()
             )
             db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_Summary_date` ON `Summary` (`date`)")
+        }
+    }
+
+    private val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `Note` ADD COLUMN `is_summary` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE `Summary` ADD COLUMN `summary_note_id` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `SummaryRef` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `summary_note_id` INTEGER NOT NULL,
+                    `source_note_id` INTEGER NOT NULL,
+                    `order_index` INTEGER NOT NULL,
+                    `source_time` INTEGER NOT NULL,
+                    `source_preview` TEXT NOT NULL
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_SummaryRef_summary_note_id` ON `SummaryRef` (`summary_note_id`)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_SummaryRef_source_note_id` ON `SummaryRef` (`source_note_id`)"
+            )
         }
     }
 

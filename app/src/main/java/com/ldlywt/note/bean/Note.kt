@@ -20,6 +20,10 @@ data class NoteShowBean(
         entityColumn = "tag",
         associateBy = Junction(NoteTagCrossRef::class)
     ) val tagList: List<Tag>,
+    @Relation(
+        parentColumn = "note_id",
+        entityColumn = "summary_note_id"
+    ) val summaryRefs: List<SummaryRef> = emptyList(),
 ) : Parcelable {
     fun doesMatchSearchQuery(query: String): Boolean {
         return note.content.contains(query, true)
@@ -36,5 +40,6 @@ data class Note(
     @ColumnInfo(name = "update_time") var updateTime: Long = System.currentTimeMillis(),
     @ColumnInfo(name = "is_deleted") var isDeleted: Boolean = false,
     var attachments: List<Attachment> = arrayListOf(),
+    @ColumnInfo(name = "is_summary") var isSummary: Boolean = false,
     @Ignore var isHide: Boolean = false,
 ) : Parcelable
