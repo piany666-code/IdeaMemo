@@ -16,6 +16,12 @@ interface SummaryDao {
     @Query("SELECT * FROM Summary ORDER BY date DESC")
     suspend fun getAll(): List<Summary>
 
+    @Query("SELECT * FROM Summary WHERE status = 'SUCCESS' ORDER BY date ASC")
+    suspend fun getAllSuccess(): List<Summary>
+
+    @Query("SELECT * FROM Summary WHERE status = 'SUCCESS' AND date >= :startDate AND date <= :endDate ORDER BY date ASC")
+    suspend fun getSuccessBetween(startDate: String, endDate: String): List<Summary>
+
     @Query("SELECT * FROM Summary WHERE date = :date LIMIT 1")
     suspend fun getByDate(date: String): Summary?
 
@@ -25,6 +31,6 @@ interface SummaryDao {
     @Query("DELETE FROM Summary WHERE date = :date")
     suspend fun deleteByDate(date: String)
 
-    @Query("UPDATE Summary SET content = :content WHERE summary_note_id = :summaryNoteId")
-    suspend fun updateContentByNoteId(summaryNoteId: Long, content: String)
+    @Query("UPDATE Summary SET content = :content, generated_at = :generatedAt WHERE summary_note_id = :summaryNoteId")
+    suspend fun updateContentByNoteId(summaryNoteId: Long, content: String, generatedAt: Long)
 }

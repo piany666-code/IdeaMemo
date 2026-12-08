@@ -5,11 +5,15 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.DayRecordCount
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.PendingDay
+import com.ldlywt.note.bean.PeriodReport
+import com.ldlywt.note.bean.ReportPeriod
 import com.ldlywt.note.bean.Summary
+import com.ldlywt.note.bean.SummaryPrompt
 import com.ldlywt.note.bean.SummaryRef
 import com.ldlywt.note.bean.SummaryStatus
 import com.ldlywt.note.db.AppDatabase
 import com.ldlywt.note.db.dao.NoteDao
+import com.ldlywt.note.db.dao.PeriodReportDao
 import com.ldlywt.note.db.dao.SummaryDao
 import com.ldlywt.note.db.dao.SummaryRefDao
 import kotlinx.coroutines.flow.Flow
@@ -22,15 +26,31 @@ import javax.inject.Singleton
 class SummaryRepository @Inject constructor(
     private val summaryDao: SummaryDao,
     private val summaryRefDao: SummaryRefDao,
+    private val periodReportDao: PeriodReportDao,
     private val noteDao: NoteDao,
     private val database: AppDatabase,
 ) {
 
     fun observeAll(): Flow<List<Summary>> = summaryDao.observeAll()
 
+    fun observeReports(): Flow<List<PeriodReport>> = periodReportDao.observeAll()
+
     fun observeDayRecordCounts(): Flow<List<DayRecordCount>> = noteDao.observeDayRecordCounts()
 
     suspend fun getAll(): List<Summary> = summaryDao.getAll()
+
+    suspend fun getAllSuccessSummaries(): List<Summary> = summaryDao.getAllSuccess()
+
+    suspend fun getSuccessSummariesBetween(startDate: String, endDate: String): List<Summary> =
+        summaryDao.getSuccessBetween(startDate, endDate)
+
+    suspend fun getAllSuccessReports(): List<PeriodReport> = periodReportDao.getAllSuccess()
+
+    suspend fun getReport(type: String, periodKey: String): PeriodReport? =
+        periodReportDao.getByPeriod(type, periodKey)
+
+    suspend fun getSummaryNotesBetween(startDate: String, endDate: String) =
+        noteDao.getSummaryNotesBetween(startDate, endDate)
 
     suspend fun getByDate(date: String): Summary? = summaryDao.getByDate(date)
 
@@ -53,10 +73,12 @@ class SummaryRepository @Inject constructor(
         existing: Summary?,
     ): Summary = database.withTransaction {
         val timestamp = timelineTimestamp(day)
+        val images = summaryImages(notes)
         val existingNote = findSummaryNote(existing, day)
         val noteId = if (existingNote != null) {
             existingNote.content = content
             existingNote.isSummary = true
+            existingNote.attachments = images
             existingNote.updateTime = timestamp
             noteDao.update(existingNote)
             existingNote.noteId
@@ -66,6 +88,7 @@ class SummaryRepository @Inject constructor(
                     content = content,
                     createTime = timestamp,
                     updateTime = timestamp,
+                    attachments = images,
                     isSummary = true,
                 )
             )
@@ -85,6 +108,7 @@ class SummaryRepository @Inject constructor(
             sourceMaxUpdateTime = sourceMaxUpdateTime,
             sourceNoteCount = notes.size,
             summaryNoteId = noteId,
+            promptVersion = SummaryPrompt.DAILY_VERSION,
         )
         summaryDao.upsert(summary)
         summary
@@ -111,6 +135,7 @@ class SummaryRepository @Inject constructor(
                 sourceMaxUpdateTime = sourceMaxUpdateTime,
                 sourceNoteCount = sourceNoteCount,
                 summaryNoteId = existing?.summaryNoteId ?: 0,
+                promptVersion = SummaryPrompt.DAILY_VERSION,
             )
         )
     }
@@ -118,12 +143,70 @@ class SummaryRepository @Inject constructor(
     /** 用户在时间流里编辑总结记录后，同步摘要页显示的内容。 */
     suspend fun syncContentFromNote(note: Note) {
         if (!note.isSummary || note.noteId <= 0) return
-        summaryDao.updateContentByNoteId(note.noteId, note.content)
+        summaryDao.updateContentByNoteId(note.noteId, note.content, System.currentTimeMillis())
     }
 
-    /** 把旧版本只存在于 Summary 表的摘要补成时间流记录，只执行一次。 */
+    suspend fun saveGeneratedReport(
+        period: ReportPeriod,
+        content: String,
+        model: String,
+        sourceCount: Int,
+        sourceMaxUpdateTime: Long,
+        imagePaths: List<String>,
+        existing: PeriodReport?,
+    ): PeriodReport {
+        val report = PeriodReport(
+            id = existing?.id ?: 0,
+            type = period.type,
+            periodKey = period.periodKey,
+            startDate = period.startDate,
+            endDate = period.endDate,
+            content = content,
+            status = SummaryStatus.SUCCESS,
+            errorMessage = null,
+            model = model,
+            generatedAt = System.currentTimeMillis(),
+            sourceCount = sourceCount,
+            sourceMaxUpdateTime = sourceMaxUpdateTime,
+            imagePaths = imagePaths,
+            promptVersion = SummaryPrompt.REPORT_VERSION,
+        )
+        periodReportDao.upsert(report)
+        return report
+    }
+
+    suspend fun saveReportFailure(
+        period: ReportPeriod,
+        error: String?,
+        model: String,
+        sourceCount: Int,
+        sourceMaxUpdateTime: Long,
+        existing: PeriodReport?,
+    ) {
+        periodReportDao.upsert(
+            PeriodReport(
+                id = existing?.id ?: 0,
+                type = period.type,
+                periodKey = period.periodKey,
+                startDate = period.startDate,
+                endDate = period.endDate,
+                content = existing?.content.orEmpty(),
+                status = SummaryStatus.FAILED,
+                errorMessage = error,
+                model = model,
+                generatedAt = System.currentTimeMillis(),
+                sourceCount = sourceCount,
+                sourceMaxUpdateTime = sourceMaxUpdateTime,
+                imagePaths = existing?.imagePaths.orEmpty(),
+                promptVersion = SummaryPrompt.REPORT_VERSION,
+            )
+        )
+    }
+
+    /** 把旧版本只存在于 Summary 表的摘要补成时间流记录，并给旧总结补上当天图片。 */
     suspend fun backfillSummaryNotes() {
-        summaryDao.getAll()
+        val summaries = summaryDao.getAll()
+        summaries
             .filter { it.status == SummaryStatus.SUCCESS && it.summaryNoteId == 0L && it.content.isNotBlank() }
             .forEach { summary ->
                 val notes = getNotesOfDay(summary.date)
@@ -136,6 +219,18 @@ class SummaryRepository @Inject constructor(
                     sourceMaxUpdateTime = summary.sourceMaxUpdateTime,
                     existing = summary,
                 )
+            }
+
+        summaries
+            .filter { it.status == SummaryStatus.SUCCESS && it.summaryNoteId > 0 }
+            .forEach { summary ->
+                val note = noteDao.queryByIdOrNull(summary.summaryNoteId) ?: return@forEach
+                if (note.isDeleted || note.attachments.any { it.type == Attachment.Type.IMAGE }) return@forEach
+                val images = summaryImages(getNotesOfDay(summary.date))
+                if (images.isNotEmpty()) {
+                    note.attachments = images
+                    noteDao.update(note)
+                }
             }
     }
 
@@ -179,6 +274,13 @@ class SummaryRepository @Inject constructor(
     }
 }
 
+/** 日总结记录复用当天记录里的图片，方便在时间流里直接看到现场照/文件照。 */
+internal fun summaryImages(notes: List<Note>): List<Attachment> =
+    notes.sortedBy { it.createTime }
+        .flatMap { it.attachments }
+        .filter { it.type == Attachment.Type.IMAGE && it.path.isNotBlank() }
+        .distinctBy { it.path }
+
 internal fun buildSummaryRefs(summaryNoteId: Long, notes: List<Note>): List<SummaryRef> =
     notes.sortedBy { it.createTime }.mapIndexed { index, note ->
         SummaryRef(
@@ -209,11 +311,22 @@ internal fun computePendingDays(
     today: String,
     includeToday: Boolean = false,
 ): List<PendingDay> {
+    val allSummaries = summaries.associateBy { it.date }
     val coveredDays = summaries
-        .filter { it.status == SummaryStatus.SUCCESS }
+        .filter {
+            it.status == SummaryStatus.SUCCESS &&
+                    it.promptVersion >= SummaryPrompt.DAILY_VERSION
+        }
         .associateBy { it.date }
     return days.asSequence()
-        .filter { it.day < today || (includeToday && it.day == today) }
+        .filter { day ->
+            // 今天的旧版本摘要需要立即升级，即使用户没有手动触发
+            val staleToday = day.day == today && allSummaries[day.day]?.let { summary ->
+                summary.status == SummaryStatus.SUCCESS &&
+                        summary.promptVersion < SummaryPrompt.DAILY_VERSION
+            } == true
+            day.day < today || (includeToday && day.day == today) || staleToday
+        }
         .filter { day ->
             val summary = coveredDays[day.day]
             summary == null || summary.sourceMaxUpdateTime < day.maxUpdateTime

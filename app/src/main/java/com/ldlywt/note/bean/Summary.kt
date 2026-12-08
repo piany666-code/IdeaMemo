@@ -29,4 +29,5 @@ data class Summary(
     @ColumnInfo(name = "source_max_update_time") var sourceMaxUpdateTime: Long = 0,
     @ColumnInfo(name = "source_note_count") var sourceNoteCount: Int = 0,
     @ColumnInfo(name = "summary_note_id") var summaryNoteId: Long = 0,
+    @ColumnInfo(name = "prompt_version", defaultValue = "0") var promptVersion: Int = SummaryPrompt.DAILY_VERSION,
 )

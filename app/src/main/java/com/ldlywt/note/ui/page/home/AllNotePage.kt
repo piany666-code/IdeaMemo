@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.AvTimer
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.MoreVert
@@ -49,14 +50,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
+import com.ldlywt.note.bean.PeriodReport
 import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.RYScaffold
@@ -89,9 +94,15 @@ fun AllNotePage(
 ) {
     val noteState: NoteState = LocalMemosState.current
     val memosViewModel = LocalMemosViewModel.current
+    val reportViewModel: HomeReportViewModel = hiltViewModel()
+    val weeklyReports by reportViewModel.weeklyReports.collectAsState()
+    val monthlyReports by reportViewModel.monthlyReports.collectAsState()
+    var homeTab by rememberSaveable { mutableStateOf(HomeTab.NOTES) }
     var showDateRangePicker by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     var selectionMode by rememberSaveable { mutableStateOf(false) }
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
@@ -140,12 +151,15 @@ fun AllNotePage(
                         )
                     )
                 } else {
-                    Text(
-                        text = stringResource(R.string.nav_home),
-                        style = SaltTheme.textStyles.main.copy(
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                    HomeTabSwitcher(
+                        selected = homeTab,
+                        onSelect = { tab ->
+                            if (tab != HomeTab.NOTES) {
+                                focusManager.clearFocus()
+                                keyboardController?.hide()
+                            }
+                            homeTab = tab
+                        },
                     )
                 }
             },
@@ -182,7 +196,7 @@ fun AllNotePage(
                             tint = SaltTheme.colors.text
                         )
                     }
-                } else {
+                } else if (homeTab == HomeTab.NOTES) {
                     Toolbar(
                         navController = navController,
                         dateRangeBlock = { showDateRangePicker = true },
@@ -196,54 +210,72 @@ fun AllNotePage(
             },
             content = {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    HomeSearchBar(
-                        onClick = {
-                            navController.navigate(Screen.Search) {
-                                launchSingleTop = true
-                            }
-                        }
-                    )
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        items(
-                            count = noteState.notes.size,
-                            key = { index -> noteState.notes[index].note.noteId }
-                        ) { index ->
-                            val noteBean = noteState.notes[index]
-                            NoteCard(
-                                noteShowBean = noteBean,
-                                navHostController = navController,
-                                selectionMode = selectionMode,
-                                selected = selectedIds.contains(noteBean.note.noteId),
-                                onSelectedChange = { checked ->
-                                    if (checked) {
-                                        if (!selectedIds.contains(noteBean.note.noteId)) {
-                                            selectedIds.add(noteBean.note.noteId)
-                                        }
-                                    } else {
-                                        selectedIds.remove(noteBean.note.noteId)
+                    when (homeTab) {
+                        HomeTab.NOTES -> {
+                            HomeSearchBar(
+                                onClick = {
+                                    navController.navigate(Screen.Search) {
+                                        launchSingleTop = true
                                     }
                                 }
                             )
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                items(
+                                    count = noteState.notes.size,
+                                    key = { index -> noteState.notes[index].note.noteId }
+                                ) { index ->
+                                    val noteBean = noteState.notes[index]
+                                    NoteCard(
+                                        noteShowBean = noteBean,
+                                        navHostController = navController,
+                                        selectionMode = selectionMode,
+                                        selected = selectedIds.contains(noteBean.note.noteId),
+                                        onSelectedChange = { checked ->
+                                            if (checked) {
+                                                if (!selectedIds.contains(noteBean.note.noteId)) {
+                                                    selectedIds.add(noteBean.note.noteId)
+                                                }
+                                            } else {
+                                                selectedIds.remove(noteBean.note.noteId)
+                                            }
+                                        }
+                                    )
+                                }
+                                item {
+                                    Spacer(modifier = Modifier.height(100.dp))
+                                }
+                            }
                         }
-                        item {
-                            Spacer(modifier = Modifier.height(100.dp))
-                        }
+
+                        HomeTab.WEEKLY -> ReportFeed(
+                            reports = weeklyReports,
+                            weekly = true,
+                            navController = navController,
+                        )
+
+                        HomeTab.MONTHLY -> ReportFeed(
+                            reports = monthlyReports,
+                            weekly = false,
+                            navController = navController,
+                        )
                     }
                 }
             }
         )
 
-        // 输入区常驻首页底部
-        Box(modifier = Modifier.align(Alignment.BottomCenter)) {
-            ChatInputDialog(
-                isShow = externalShowInputDialog,
-                dismiss = {
-                    onExternalShowInputDialogChange(false)
-                }
-            )
+        // 输入区只在笔记页常驻，周报/月报页让出阅读空间
+        if (homeTab == HomeTab.NOTES) {
+            Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+                ChatInputDialog(
+                    isShow = externalShowInputDialog,
+                    dismiss = {
+                        onExternalShowInputDialogChange(false)
+                    }
+                )
+            }
         }
     }
 
@@ -276,6 +308,127 @@ fun AllNotePage(
                     exitSelectionMode()
                 }
             }
+        )
+    }
+}
+
+private enum class HomeTab(val titleRes: Int) {
+    NOTES(R.string.nav_home),
+    WEEKLY(R.string.ai_tab_weekly),
+    MONTHLY(R.string.ai_tab_monthly),
+}
+
+@Composable
+private fun HomeTabSwitcher(
+    selected: HomeTab,
+    onSelect: (HomeTab) -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        HomeTab.entries.forEach { tab ->
+            val isSelected = tab == selected
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { onSelect(tab) }
+                    .padding(horizontal = 2.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = stringResource(tab.titleRes),
+                    style = SaltTheme.textStyles.main.copy(
+                        fontSize = if (isSelected) 20.sp else 16.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    ),
+                    color = if (isSelected) SaltTheme.colors.text else SaltTheme.colors.subText,
+                )
+                Spacer(Modifier.height(2.dp))
+                Box(
+                    modifier = Modifier
+                        .width(if (isSelected) 18.dp else 0.dp)
+                        .height(2.dp)
+                        .clip(RoundedCornerShape(1.dp))
+                        .background(if (isSelected) SaltTheme.colors.highlight else Color.Transparent)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReportFeed(
+    reports: List<PeriodReport>,
+    weekly: Boolean,
+    navController: NavHostController,
+) {
+    if (reports.isEmpty()) {
+        ReportFeedEmpty(weekly = weekly, navController = navController)
+    } else {
+        LazyColumn(
+            state = rememberLazyListState(),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(
+                count = reports.size,
+                key = { index -> reports[index].periodKey },
+            ) { index ->
+                ReportNoteCard(
+                    report = reports[index],
+                    navController = navController,
+                )
+            }
+            item {
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReportFeedEmpty(
+    weekly: Boolean,
+    navController: NavHostController,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = 32.dp, end = 32.dp, top = 48.dp, bottom = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.AutoAwesome,
+            contentDescription = null,
+            tint = SaltTheme.colors.subText,
+            modifier = Modifier.size(44.dp),
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = stringResource(
+                if (weekly) R.string.ai_weekly_empty_title else R.string.ai_monthly_empty_title
+            ),
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = SaltTheme.colors.text,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = stringResource(
+                if (weekly) R.string.ai_weekly_empty_message else R.string.ai_monthly_empty_message
+            ),
+            fontSize = 13.sp,
+            color = SaltTheme.colors.subText,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(12.dp))
+        TextButton(
+            onClick = {
+                navController.navigate(Screen.SummaryList) {
+                    launchSingleTop = true
+                }
+            },
+            text = stringResource(R.string.ai_open_summary),
         )
     }
 }

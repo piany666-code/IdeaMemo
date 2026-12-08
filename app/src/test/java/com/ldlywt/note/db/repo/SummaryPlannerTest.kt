@@ -2,6 +2,7 @@ package com.ldlywt.note.db.repo
 
 import com.ldlywt.note.bean.DayRecordCount
 import com.ldlywt.note.bean.Summary
+import com.ldlywt.note.bean.SummaryPrompt
 import com.ldlywt.note.bean.SummaryStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -61,6 +62,42 @@ class SummaryPlannerTest {
         val days = listOf(DayRecordCount("2026-12-08", 1, 100L))
 
         val pending = computePendingDays(days, emptyList(), today, includeToday = true)
+
+        assertEquals(1, pending.size)
+        assertEquals("2026-12-08", pending.single().day)
+    }
+
+    @Test
+    fun `old prompt version is pending again`() {
+        val days = listOf(DayRecordCount("2026-12-06", 3, 100L))
+        val summaries = listOf(
+            Summary(
+                date = "2026-12-06",
+                status = SummaryStatus.SUCCESS,
+                sourceMaxUpdateTime = 100L,
+                promptVersion = SummaryPrompt.DAILY_VERSION - 1,
+            )
+        )
+
+        val pending = computePendingDays(days, summaries, today)
+
+        assertEquals(1, pending.size)
+        assertEquals("2026-12-06", pending.single().day)
+    }
+
+    @Test
+    fun `stale today summary is upgraded automatically`() {
+        val days = listOf(DayRecordCount("2026-12-08", 1, 100L))
+        val summaries = listOf(
+            Summary(
+                date = "2026-12-08",
+                status = SummaryStatus.SUCCESS,
+                sourceMaxUpdateTime = 100L,
+                promptVersion = 0,
+            )
+        )
+
+        val pending = computePendingDays(days, summaries, today)
 
         assertEquals(1, pending.size)
         assertEquals("2026-12-08", pending.single().day)

@@ -95,6 +95,17 @@ interface NoteDao {
         SELECT * FROM Note
         WHERE is_deleted = 0
           AND is_summary = 1
+          AND date(create_time/1000, 'unixepoch', 'localtime') BETWEEN :startDate AND :endDate
+        ORDER BY create_time ASC
+        """
+    )
+    suspend fun getSummaryNotesBetween(startDate: String, endDate: String): List<Note>
+
+    @Query(
+        """
+        SELECT * FROM Note
+        WHERE is_deleted = 0
+          AND is_summary = 1
           AND date(create_time/1000, 'unixepoch', 'localtime') = :date
         ORDER BY note_id ASC
         LIMIT 1

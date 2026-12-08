@@ -90,6 +90,34 @@ class AiClientTest {
     }
 
     @Test
+    fun `uses custom max tokens`() = runBlocking {
+        var capturedBody = ""
+        val engine = MockEngine { request ->
+            capturedBody = (request.body as TextContent).text
+            respond(
+                content = """{"choices":[{"message":{"role":"assistant","content":"ok"}}]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val client = HttpClient(engine) {
+            install(ContentNegotiation) { json(AiJson) }
+        }
+
+        AiClient(client).complete(
+            apiKey = "sk-test",
+            baseUrl = "https://api.example.com/v1",
+            model = "test-model",
+            timeoutSeconds = 60,
+            systemPrompt = "system",
+            userPrompt = "user",
+            maxTokens = 3_000,
+        )
+
+        assertTrue(capturedBody.contains("\"max_tokens\":3000"))
+    }
+
+    @Test
     fun `maps unauthorized response`() = runBlocking {
         val engine = MockEngine {
             respond(

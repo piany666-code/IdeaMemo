@@ -239,6 +239,9 @@
 
     <!-- AI 总结 -->
     <string name="ai_summary">AI 总结</string>
+    <string name="ai_tab_daily">日报</string>
+    <string name="ai_tab_weekly">周报</string>
+    <string name="ai_tab_monthly">月报</string>
     <string name="ai_summary_badge">AI 总结</string>
     <string name="ai_summary_title">%1$s AI 总结</string>
     <string name="ai_refs_title">引用记录</string>
@@ -249,15 +252,26 @@
     <string name="ai_base_url">服务地址</string>
     <string name="ai_model">模型名</string>
     <string name="ai_auto_on_open">打开时自动总结</string>
-    <string name="ai_auto_on_open_sub">每天首次打开 App 时，自动补做往日缺失的摘要</string>
+    <string name="ai_auto_on_open_sub">每天首次打开 App 时自动补做日总结；周报每周一、月报每月初自动生成</string>
     <string name="ai_summarize_now">立即总结一次</string>
     <string name="ai_open_summary">查看摘要</string>
+    <string name="ai_open_note">查看记录</string>
     <string name="ai_pending_days">待总结 %1$d 天</string>
-    <string name="ai_nothing_to_do">没有需要总结的记录</string>
-    <string name="ai_all_done">所有往日记录都已总结</string>
+    <string name="ai_pending_reports">待生成 %1$d 份周报/月报</string>
+    <string name="ai_pending_all">待总结 %1$d 天、待生成 %2$d 份报告</string>
+    <string name="ai_nothing_to_do">没有需要总结的内容</string>
+    <string name="ai_all_done">所有总结都已更新</string>
     <string name="ai_running">正在总结 %1$s（%2$d/%3$d）</string>
-    <string name="ai_finished">本次完成 %1$d 天，剩余 %2$d 天</string>
-    <string name="ai_finished_with_failure">本次完成 %1$d 天后暂停，剩余 %2$d 天</string>
+    <string name="ai_finished">本次完成 %1$d 项，剩余 %2$d 天</string>
+    <string name="ai_finished_with_failure">本次完成 %1$d 项后暂停，剩余 %2$d 天</string>
+    <string name="ai_weekly_period">%1$s ~ %2$s</string>
+    <string name="ai_monthly_period">%1$s年%2$d月</string>
+    <string name="ai_weekly_sources">基于 %1$d 天的日总结</string>
+    <string name="ai_monthly_sources">基于 %1$d 份周报</string>
+    <string name="ai_weekly_empty_title">暂无周报</string>
+    <string name="ai_weekly_empty_message">周报每周一根据上周的日总结自动生成；也可以点上方“立即总结一次”提前生成当前周报。</string>
+    <string name="ai_monthly_empty_title">暂无月报</string>
+    <string name="ai_monthly_empty_message">月报每月初根据上月的周报自动生成；也可以点上方“立即总结一次”提前生成当前月报。</string>
     <string name="ai_notes_count">%1$d 条记录</string>
     <string name="ai_summary_failed">生成失败：%1$s</string>
     <string name="ai_retry">重试</string>

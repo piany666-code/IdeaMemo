@@ -4,8 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ldlywt.note.ai.SummaryRunner
 import com.ldlywt.note.ai.SummaryRunState
+import com.ldlywt.note.bean.ReportType
+import com.ldlywt.note.bean.SummaryStatus
 import com.ldlywt.note.db.repo.SummaryRepository
 import com.ldlywt.note.db.repo.computePendingDays
+import com.ldlywt.note.db.repo.computePendingMonthly
+import com.ldlywt.note.db.repo.computePendingWeekly
 import com.ldlywt.note.utils.SettingsPreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,6 +47,21 @@ class AiSettingsViewModel @Inject constructor(
         repository.observeAll(),
     ) { days, summaries ->
         computePendingDays(days, summaries, LocalDate.now().toString()).size
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val pendingReportCount: StateFlow<Int> = combine(
+        repository.observeAll(),
+        repository.observeReports(),
+    ) { summaries, reports ->
+        val today = LocalDate.now()
+        val success = reports.filter { it.status == SummaryStatus.SUCCESS }
+        val weekly = computePendingWeekly(summaries, success, today)
+        val monthly = computePendingMonthly(
+            weeklyReports = success.filter { it.type == ReportType.WEEK },
+            monthlyReports = success.filter { it.type == ReportType.MONTH },
+            today = today,
+        )
+        weekly.size + monthly.size
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val runState: StateFlow<SummaryRunState> = runner.state

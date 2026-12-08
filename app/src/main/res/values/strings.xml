@@ -241,6 +241,9 @@
 
     <!-- AI summary -->
     <string name="ai_summary">AI Summary</string>
+    <string name="ai_tab_daily">Daily</string>
+    <string name="ai_tab_weekly">Weekly</string>
+    <string name="ai_tab_monthly">Monthly</string>
     <string name="ai_summary_badge">AI Summary</string>
     <string name="ai_summary_title">%1$s AI Summary</string>
     <string name="ai_refs_title">Referenced notes</string>
@@ -251,15 +254,26 @@
     <string name="ai_base_url">Base URL</string>
     <string name="ai_model">Model</string>
     <string name="ai_auto_on_open">Summarize on open</string>
-    <string name="ai_auto_on_open_sub">On the first launch each day, fill in summaries missing for past days</string>
+    <string name="ai_auto_on_open_sub">On the first launch each day, fill in missing daily summaries. Weekly reports are generated every Monday and monthly reports at the start of each month.</string>
     <string name="ai_summarize_now">Summarize now</string>
     <string name="ai_open_summary">View summaries</string>
+    <string name="ai_open_note">Open note</string>
     <string name="ai_pending_days">%1$d day(s) pending</string>
+    <string name="ai_pending_reports">%1$d report(s) pending</string>
+    <string name="ai_pending_all">%1$d day(s) and %2$d report(s) pending</string>
     <string name="ai_nothing_to_do">Nothing to summarize</string>
-    <string name="ai_all_done">All past days are summarized</string>
+    <string name="ai_all_done">Everything is up to date</string>
     <string name="ai_running">Summarizing %1$s (%2$d/%3$d)</string>
-    <string name="ai_finished">Done %1$d day(s), %2$d remaining</string>
-    <string name="ai_finished_with_failure">Stopped after %1$d day(s), %2$d remaining</string>
+    <string name="ai_finished">Done %1$d item(s), %2$d remaining</string>
+    <string name="ai_finished_with_failure">Stopped after %1$d item(s), %2$d remaining</string>
+    <string name="ai_weekly_period">%1$s ~ %2$s</string>
+    <string name="ai_monthly_period">%1$s-%2$d</string>
+    <string name="ai_weekly_sources">%1$d daily summaries</string>
+    <string name="ai_monthly_sources">%1$d weekly reports</string>
+    <string name="ai_weekly_empty_title">No weekly reports yet</string>
+    <string name="ai_weekly_empty_message">Weekly reports are generated every Monday from last week\'s daily summaries. You can also tap “Summarize now” to generate the current week early.</string>
+    <string name="ai_monthly_empty_title">No monthly reports yet</string>
+    <string name="ai_monthly_empty_message">Monthly reports are generated at the start of each month from last month\'s weekly reports. You can also tap “Summarize now” to generate the current month early.</string>
     <string name="ai_notes_count">%1$d notes</string>
     <string name="ai_summary_failed">Failed: %1$s</string>
     <string name="ai_retry">Retry</string>

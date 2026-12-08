@@ -2,6 +2,9 @@ package com.ldlywt.note.ai
 
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
+import com.ldlywt.note.bean.PeriodReport
+import com.ldlywt.note.bean.ReportPeriod
+import com.ldlywt.note.bean.Summary
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -14,19 +17,53 @@ data class AiPrompt(
 object PromptBuilder {
 
     private const val MAX_USER_CHARS = 12_000
+    private const val MAX_REPORT_CHARS = 20_000
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
     val systemPrompt: String = """
-        你是工作留痕助手。根据用户当天的零散记录，整理成可用于年终述职的当日摘要。
+        你是工作留痕助手。根据用户当天的零散记录，整理成简洁的当日工作总结。
         要求：
-        1. 每条以动词开头，合并同类项，去掉口语与重复；
-        2. 缺失的量化数据写“待补充”，不要编造数字、人名、项目名；
-        3. 只输出以下四段，不要额外解释：
-        完成事项：……
-        成果：……（没有则写“无”）
-        问题：……
-        计划：……
-        4. 如果随消息附带图片，请结合图片内容：截图读出关键文字，图表读出关键数据和趋势；看不清的信息写“待补充”。
+        1. 只输出以下两段，不要额外解释：
+        完成事项：
+        - ……
+        问题：
+        - ……（没有则写“无”）
+        2. 每条以动词开头，合并同类项，去掉口语、重复和与工作无关的内容。
+        3. 缺失的量化数据写“待补充”，不要编造数字、人名、项目名。
+        4. 图片只作为记录的补充信息，描述要概括、抓重点：
+           - 工作现场照：写清在什么场合、正在做什么即可，不要罗列环境里有什么。
+           - 文件、截图、表格类图片：概括文件主题和关键内容，提取关键数据、指标或结论。
+           - 与工作无关或看不清的图片：忽略，不要强行描述。
+        5. 图片信息只在能补充完成事项时简要写入，不要单独写“图片描述”段落。
+    """.trimIndent()
+
+    val weeklySystemPrompt: String = """
+        你是工作留痕助手。根据用户一周的每日工作摘要，整理成一份周报。
+        要求：
+        1. 只输出以下四段，不要额外解释：
+        本周概览：
+        主要工作：
+        关键数据与产出：
+        问题与风险：
+        2. 主要工作按项目或主题归类，合并同类项，每条以动词开头，不要逐日罗列。
+        3. 保留量化数据；缺失的写“待补充”，不要编造数字、人名、项目名。
+        4. 关键数据与产出只写可衡量的结果、交付物或关键指标；没有则写“无”。
+        5. 问题与风险写实际遇到的阻塞或需要关注的事项；没有则写“无”。
+        6. 如果随消息附带图片，只在与本周工作相关时参考，不要逐张描述。
+    """.trimIndent()
+
+    val monthlySystemPrompt: String = """
+        你是工作留痕助手。根据用户一个月的周报，整理成一份月报。
+        要求：
+        1. 只输出以下四段，不要额外解释：
+        本月概览：
+        重点工作：
+        关键成果与数据：
+        问题与不足：
+        2. 按年度述职的视角提炼，合并各周重复项，突出连续性工作和阶段性成果，不要逐周罗列。
+        3. 保留量化数据；缺失的写“待补充”，不要编造数字、人名、项目名。
+        4. 关键成果与数据只写可衡量的结果、交付物或关键指标；没有则写“无”。
+        5. 问题与不足写实际存在的问题或改进点；没有则写“无”。
     """.trimIndent()
 
     fun build(day: String, notes: List<Note>): AiPrompt {
@@ -48,6 +85,49 @@ object PromptBuilder {
             builder.append("（当天记录过长，已截断）")
         }
         return AiPrompt(system = systemPrompt, user = builder.toString().trim())
+    }
+
+    fun buildWeekly(period: ReportPeriod, summaries: List<Summary>): AiPrompt {
+        val builder = StringBuilder(
+            "周期：${period.startDate} 至 ${period.endDate}\n每日摘要（共 ${summaries.size} 天）：\n"
+        )
+        val truncated = appendSummaries(builder, summaries)
+        if (truncated) {
+            builder.append("\n（每日摘要过长，已截断）")
+        }
+        return AiPrompt(system = weeklySystemPrompt, user = builder.toString().trim())
+    }
+
+    fun buildMonthly(period: ReportPeriod, weeks: List<PeriodReport>): AiPrompt {
+        val builder = StringBuilder(
+            "月份：${period.startDate.substring(0, 7)}\n周报（共 ${weeks.size} 份）：\n"
+        )
+        var truncated = false
+        weeks.sortedBy { it.startDate }.forEach { report ->
+            val block = "${report.startDate} 至 ${report.endDate}\n${report.content.trim()}\n"
+            if (builder.length + block.length > MAX_REPORT_CHARS) {
+                truncated = true
+                return@forEach
+            }
+            builder.append(block).append('\n')
+        }
+        if (truncated) {
+            builder.append("（周报内容过长，已截断）")
+        }
+        return AiPrompt(system = monthlySystemPrompt, user = builder.toString().trim())
+    }
+
+    private fun appendSummaries(builder: StringBuilder, summaries: List<Summary>): Boolean {
+        var truncated = false
+        summaries.sortedBy { it.date }.forEach { summary ->
+            val block = "${summary.date}\n${summary.content.trim()}\n"
+            if (builder.length + block.length > MAX_REPORT_CHARS) {
+                truncated = true
+                return@forEach
+            }
+            builder.append(block).append('\n')
+        }
+        return truncated
     }
 
     private fun buildLine(note: Note): String {

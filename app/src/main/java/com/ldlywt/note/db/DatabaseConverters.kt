@@ -12,4 +12,10 @@ object DatabaseConverters {
 
     @TypeConverter
     fun attachmentsFromJson(json: String): List<Attachment> = Json.decodeFromString(json)
+
+    @TypeConverter
+    fun stringListFromJson(json: String): List<String> = Json.decodeFromString(json)
+
+    @TypeConverter
+    fun stringListToJson(list: List<String>): String = Json.encodeToString(list)
 }

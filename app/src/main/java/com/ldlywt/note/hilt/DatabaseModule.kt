@@ -7,6 +7,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.ldlywt.note.db.AppDatabase
 import com.ldlywt.note.db.dao.NoteDao
+import com.ldlywt.note.db.dao.PeriodReportDao
 import com.ldlywt.note.db.dao.SummaryDao
 import com.ldlywt.note.db.dao.SummaryRefDao
 import dagger.Module
@@ -40,11 +41,15 @@ object DatabaseModule {
     @Singleton
     fun provideSummaryRefDao(database: AppDatabase): SummaryRefDao = database.getSummaryRefDao()
 
+    @Provides
+    @Singleton
+    fun providePeriodReportDao(database: AppDatabase): PeriodReportDao = database.getPeriodReportDao()
+
     private const val DATABASE_NAME = "ssndb"
 
     private fun buildDatabase(context: Context) =
         Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, DATABASE_NAME)
-            .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .addCallback(CALLBACK)
             .build()
 
@@ -91,6 +96,40 @@ object DatabaseModule {
             db.execSQL(
                 "CREATE INDEX IF NOT EXISTS `index_SummaryRef_source_note_id` ON `SummaryRef` (`source_note_id`)"
             )
+        }
+    }
+
+    private val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `PeriodReport` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `type` TEXT NOT NULL,
+                    `period_key` TEXT NOT NULL,
+                    `start_date` TEXT NOT NULL,
+                    `end_date` TEXT NOT NULL,
+                    `content` TEXT NOT NULL,
+                    `status` TEXT NOT NULL,
+                    `error_message` TEXT,
+                    `model` TEXT NOT NULL,
+                    `generated_at` INTEGER NOT NULL,
+                    `source_count` INTEGER NOT NULL,
+                    `source_max_update_time` INTEGER NOT NULL,
+                    `image_paths` TEXT NOT NULL
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_PeriodReport_type_period_key` ON `PeriodReport` (`type`, `period_key`)"
+            )
+        }
+    }
+
+    private val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `Summary` ADD COLUMN `prompt_version` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE `PeriodReport` ADD COLUMN `prompt_version` INTEGER NOT NULL DEFAULT 0")
         }
     }
 

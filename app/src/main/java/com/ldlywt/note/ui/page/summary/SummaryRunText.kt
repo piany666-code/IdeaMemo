@@ -6,9 +6,13 @@ import com.ldlywt.note.R
 import com.ldlywt.note.ai.SummaryRunState
 
 @Composable
-internal fun summaryRunLabel(pendingCount: Int, runState: SummaryRunState): String = when (val state = runState) {
+internal fun summaryRunLabel(
+    pendingCount: Int,
+    runState: SummaryRunState,
+    pendingReportCount: Int = 0,
+): String = when (val state = runState) {
     is SummaryRunState.Running ->
-        stringResource(R.string.ai_running, state.day, state.index, state.total)
+        stringResource(R.string.ai_running, state.label, state.index, state.total)
 
     is SummaryRunState.Finished ->
         when {
@@ -18,9 +22,12 @@ internal fun summaryRunLabel(pendingCount: Int, runState: SummaryRunState): Stri
         }
 
     SummaryRunState.Idle ->
-        if (pendingCount > 0) {
-            stringResource(R.string.ai_pending_days, pendingCount)
-        } else {
-            stringResource(R.string.ai_all_done)
+        when {
+            pendingCount > 0 && pendingReportCount > 0 ->
+                stringResource(R.string.ai_pending_all, pendingCount, pendingReportCount)
+
+            pendingCount > 0 -> stringResource(R.string.ai_pending_days, pendingCount)
+            pendingReportCount > 0 -> stringResource(R.string.ai_pending_reports, pendingReportCount)
+            else -> stringResource(R.string.ai_all_done)
         }
 }

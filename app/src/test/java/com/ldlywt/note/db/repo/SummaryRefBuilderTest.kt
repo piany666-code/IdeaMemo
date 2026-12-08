@@ -43,4 +43,28 @@ class SummaryRefBuilderTest {
 
         assertEquals(60, summaryPreview(note).length)
     }
+
+    @Test
+    fun `summary images keep day order and skip non-images`() {
+        val later = Note(
+            noteId = 2,
+            createTime = 200,
+            attachments = listOf(
+                Attachment(type = Attachment.Type.IMAGE, path = "/b.jpg"),
+                Attachment(type = Attachment.Type.AUDIO, path = "/a.m4a"),
+            ),
+        )
+        val earlier = Note(
+            noteId = 1,
+            createTime = 100,
+            attachments = listOf(
+                Attachment(type = Attachment.Type.IMAGE, path = "/a.jpg"),
+                Attachment(type = Attachment.Type.IMAGE, path = "/b.jpg"),
+            ),
+        )
+
+        val images = summaryImages(listOf(later, earlier))
+
+        assertEquals(listOf("/a.jpg", "/b.jpg"), images.map { it.path })
+    }
 }

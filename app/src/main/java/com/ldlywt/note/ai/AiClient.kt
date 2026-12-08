@@ -46,6 +46,7 @@ class AiClient @Inject constructor(
         systemPrompt: String,
         userPrompt: String,
         images: List<ChatImage> = emptyList(),
+        maxTokens: Int = 1_200,
     ): AiResult {
         if (apiKey.isBlank() || baseUrl.isBlank() || model.isBlank()) {
             return AiResult.Failure(AiError.NOT_CONFIGURED)
@@ -67,6 +68,7 @@ class AiClient @Inject constructor(
                             ChatMessage(role = "system", content = systemPrompt),
                             ChatMessage(role = "user", content = userPrompt, images = images),
                         ),
+                        maxTokens = maxTokens,
                     )
                 )
             }

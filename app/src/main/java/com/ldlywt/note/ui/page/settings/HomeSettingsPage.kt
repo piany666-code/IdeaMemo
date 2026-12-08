@@ -109,6 +109,7 @@ fun SettingsPreferenceScreen(
     val aiModel by aiViewModel.model.collectAsState()
     val aiAutoOnOpen by aiViewModel.autoOnOpen.collectAsState()
     val aiPendingCount by aiViewModel.pendingCount.collectAsState()
+    val aiPendingReportCount by aiViewModel.pendingReportCount.collectAsState()
     val aiRunState by aiViewModel.runState.collectAsState()
     var editingField by remember { mutableStateOf<AiEditField?>(null) }
     val scope = rememberCoroutineScope()
@@ -232,16 +233,21 @@ fun SettingsPreferenceScreen(
                             }
                         },
                         text = R.string.ai_summarize_now.str,
-                        sub = summaryRunLabel(aiPendingCount, aiRunState),
+                        sub = summaryRunLabel(aiPendingCount, aiRunState, aiPendingReportCount),
                         iconPainter = rememberVectorPainter(Icons.Outlined.PlayArrow),
                     )
                     Item(
                         onClick = { navController.navigate(Screen.SummaryList) },
                         text = R.string.ai_open_summary.str,
-                        sub = if (aiPendingCount > 0) {
-                            stringResource(R.string.ai_pending_days, aiPendingCount)
-                        } else {
-                            stringResource(R.string.ai_all_done)
+                        sub = when {
+                            aiPendingCount > 0 && aiPendingReportCount > 0 ->
+                                stringResource(R.string.ai_pending_all, aiPendingCount, aiPendingReportCount)
+
+                            aiPendingCount > 0 -> stringResource(R.string.ai_pending_days, aiPendingCount)
+                            aiPendingReportCount > 0 ->
+                                stringResource(R.string.ai_pending_reports, aiPendingReportCount)
+
+                            else -> stringResource(R.string.ai_all_done)
                         },
                         iconPainter = rememberVectorPainter(Icons.Outlined.Article),
                     )
