@@ -1,6 +1,8 @@
 package com.ldlywt.note.ui.page.input
 
+import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -18,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -32,13 +36,16 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -53,6 +60,9 @@ import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toTime
 import com.moriafly.salt.ui.SaltTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.TextStyle
@@ -64,6 +74,8 @@ fun MemoPreviewPage(memoId: Long) {
     val memosViewModel = LocalMemosViewModel.current
     val memo by remember(memoId) { memosViewModel.getNoteShowBeanByIdFlow(memoId) }.collectAsState(initial = null)
     val navController = LocalRootNavController.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     DisposableEffect(Unit) {
         onDispose { AudioPlayback.stop() }
@@ -195,6 +207,24 @@ fun MemoPreviewPage(memoId: Long) {
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                 }
+                if (note?.isSummary == true) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Outlined.AutoAwesome,
+                            contentDescription = null,
+                            tint = SaltTheme.colors.highlight,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.ai_summary_badge),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = SaltTheme.colors.highlight
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
                 Text(
                     text = note?.content ?: "",
                     style = SaltTheme.textStyles.paragraph.copy(
@@ -203,6 +233,42 @@ fun MemoPreviewPage(memoId: Long) {
                         color = SaltTheme.colors.text
                     )
                 )
+
+                val refs = memo?.summaryRefs.orEmpty().sortedBy { it.orderIndex }
+                if (refs.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.ai_refs_title),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = SaltTheme.colors.subText
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    refs.forEach { ref ->
+                        Text(
+                            text = "· ${ref.sourceTime.toTime().substringAfter(' ')} ${ref.sourcePreview}",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    scope.launch {
+                                        val exists = withContext(Dispatchers.IO) {
+                                            memosViewModel.getNoteShowBeanById(ref.sourceNoteId) != null
+                                        }
+                                        if (exists) {
+                                            navController.navigate(Screen.MemoPreview(ref.sourceNoteId))
+                                        } else {
+                                            Toast.makeText(context, R.string.ai_ref_deleted, Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                }
+                                .padding(vertical = 3.dp),
+                            fontSize = 13.sp,
+                            color = SaltTheme.colors.highlight,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
         }
     }
