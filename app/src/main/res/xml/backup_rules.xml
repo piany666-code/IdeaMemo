@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- 排除 DataStore，避免 API Key 随系统备份离开设备 -->
+    <exclude domain="file" path="datastore/THEME_PREFERENCES.preferences_pb" />
+</full-backup-content>

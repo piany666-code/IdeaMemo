@@ -6,6 +6,7 @@ import androidx.room.TypeConverters
 import com.ldlywt.note.bean.*
 import com.ldlywt.note.db.dao.NoteDao
 import com.ldlywt.note.db.dao.NoteTagCrossRefDao
+import com.ldlywt.note.db.dao.SummaryDao
 import com.ldlywt.note.db.dao.TagDao
 import com.ldlywt.note.db.dao.TagNoteDao
 
@@ -14,7 +15,8 @@ import com.ldlywt.note.db.dao.TagNoteDao
         Note::class,
         Tag::class,
         NoteTagCrossRef::class,
-    ], version = 3, exportSchema = true
+        Summary::class,
+    ], version = 4, exportSchema = true
 )
 @TypeConverters(DatabaseConverters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -23,4 +25,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun getTagDao(): TagDao
     abstract fun getTagNote(): TagNoteDao
     abstract fun getNoteTagCrossRefDao(): NoteTagCrossRefDao
+    abstract fun getSummaryDao(): SummaryDao
 }

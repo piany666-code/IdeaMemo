@@ -29,8 +29,8 @@ android {
         applicationId = "com.piany666.worklog"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -123,6 +123,10 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 
@@ -175,6 +179,7 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.logging)
     implementation(libs.ktor.client.content.negotiation)
+    testImplementation(libs.junit)
     testImplementation(libs.ktor.client.mock)
     implementation(libs.ktor.serialization.kotlinx.json)
 

@@ -10,6 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.view.ViewCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.ldlywt.note.ai.SummaryRunner
 import com.ldlywt.note.state.NoteState
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
@@ -26,6 +27,9 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var firstTimeManager: FirstTimeManager
 
+    @Inject
+    lateinit var summaryRunner: SummaryRunner
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -36,6 +40,12 @@ class MainActivity : AppCompatActivity() {
         firstTimeManager.generateIntroduceNoteList()
 
         setupContent()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // 进程可能跨天存活，回到前台时再检查一次；runner 内部按日期去重
+        summaryRunner.triggerIfNeeded()
     }
 
     private fun setupContent() {

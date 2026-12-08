@@ -28,6 +28,7 @@ import com.ldlywt.note.ui.page.main.MainScreen
 import com.ldlywt.note.ui.page.search.SearchPage
 import com.ldlywt.note.ui.page.settings.RecycleBinPage
 import com.ldlywt.note.ui.page.settings.StatisticsPage
+import com.ldlywt.note.ui.page.summary.SummaryPage
 import com.ldlywt.note.ui.page.tag.DateRangePage
 import com.ldlywt.note.utils.SettingsPreferences
 import com.moriafly.salt.ui.SaltTheme
@@ -133,6 +134,10 @@ fun NavHostContainer(
         }
         composable<Screen.RecycleBin> {
             RecycleBinPage(navController = navController)
+        }
+
+        composable<Screen.SummaryList> {
+            SummaryPage(navController = navController)
         }
 
         composable<Screen.DateRangePage> { navBackStackEntry ->

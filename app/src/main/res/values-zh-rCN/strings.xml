@@ -236,4 +236,39 @@
     <string name="voice_note">语音</string>
     <string name="play_audio">播放</string>
     <string name="pause_audio">暂停</string>
+
+    <!-- AI 总结 -->
+    <string name="ai_summary">AI 总结</string>
+    <string name="ai_settings">AI 总结</string>
+    <string name="ai_api_key">API Key</string>
+    <string name="ai_api_key_not_set">未设置</string>
+    <string name="ai_base_url">服务地址</string>
+    <string name="ai_model">模型名</string>
+    <string name="ai_auto_on_open">打开时自动总结</string>
+    <string name="ai_auto_on_open_sub">每天首次打开 App 时，自动补做往日缺失的摘要</string>
+    <string name="ai_summarize_now">立即总结一次</string>
+    <string name="ai_open_summary">查看摘要</string>
+    <string name="ai_pending_days">待总结 %1$d 天</string>
+    <string name="ai_all_done">所有往日记录都已总结</string>
+    <string name="ai_running">正在总结 %1$s（%2$d/%3$d）</string>
+    <string name="ai_finished">本次完成 %1$d 天，剩余 %2$d 天</string>
+    <string name="ai_finished_with_failure">本次完成 %1$d 天后暂停，剩余 %2$d 天</string>
+    <string name="ai_notes_count">%1$d 条记录</string>
+    <string name="ai_summary_failed">生成失败：%1$s</string>
+    <string name="ai_retry">重试</string>
+    <string name="ai_regenerate">重新生成</string>
+    <string name="ai_copied">已复制</string>
+    <string name="ai_set_key">填写 API Key</string>
+    <string name="ai_need_key_title">还没有配置 API Key</string>
+    <string name="ai_need_key_message">填写后，每天首次打开 App 会自动整理往日记录。</string>
+    <string name="ai_empty_title">暂无摘要</string>
+    <string name="ai_empty_message">每天首次打开 App 会自动整理往日记录，也可以点“立即总结一次”。</string>
+    <string name="ai_error_not_configured">未配置 API Key</string>
+    <string name="ai_error_unauthorized">API Key 无效或无权限</string>
+    <string name="ai_error_not_found">接口地址或模型名不正确</string>
+    <string name="ai_error_rate_limited">调用过于频繁，请稍后再试</string>
+    <string name="ai_error_server">服务异常，请稍后再试</string>
+    <string name="ai_error_network">网络异常，请检查网络</string>
+    <string name="ai_error_empty">模型返回为空</string>
+    <string name="ai_error_unknown">未知错误</string>
 </resources>

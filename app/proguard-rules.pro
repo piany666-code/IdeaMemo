@@ -51,3 +51,13 @@
 
 # Ktor references java.lang.management which is not available on Android
 -dontwarn java.lang.management.**
+
+# kotlinx.serialization：保留 AI 请求/响应 DTO 的序列化器
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.**
+-keepclassmembers class com.ldlywt.note.ai.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.ldlywt.note.ai.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}

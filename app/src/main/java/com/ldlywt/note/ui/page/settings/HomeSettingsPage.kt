@@ -14,8 +14,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,7 +29,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -35,13 +44,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastSumBy
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.google.android.material.color.DynamicColors
 import com.ldlywt.note.R
+import com.ldlywt.note.component.AiTextSettingDialog
 import com.ldlywt.note.component.ItemPopup
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.router.Screen
+import com.ldlywt.note.ui.page.summary.summaryRunLabel
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toYYMMDD
@@ -59,7 +71,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsPage(
     navController: NavHostController,
-    onOpenDrawer: () -> Unit
+    onOpenDrawer: () -> Unit,
+    aiViewModel: AiSettingsViewModel = hiltViewModel(),
 ) {
     RYScaffold(
         title = R.string.settings.str,
@@ -73,7 +86,7 @@ fun SettingsPage(
             }
         },
         content = {
-            SettingsPreferenceScreen(navController)
+            SettingsPreferenceScreen(navController, aiViewModel)
         }
     )
 }
@@ -82,12 +95,22 @@ data class SettingsBean(val title: Int, val imageVector: ImageVector, val onClic
 
 @OptIn(UnstableSaltApi::class)
 @Composable
-fun SettingsPreferenceScreen(navController: NavHostController) {
+fun SettingsPreferenceScreen(
+    navController: NavHostController,
+    aiViewModel: AiSettingsViewModel,
+) {
     val themeModePopupMenuState = rememberPopupState()
     val fontScalePopupMenuState = rememberPopupState()
     val dynamicColor by SettingsPreferences.dynamicColor.collectAsState(false)
     val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
     val fontScale by SettingsPreferences.fontScale.collectAsState(100)
+    val aiApiKey by aiViewModel.apiKey.collectAsState()
+    val aiBaseUrl by aiViewModel.baseUrl.collectAsState()
+    val aiModel by aiViewModel.model.collectAsState()
+    val aiAutoOnOpen by aiViewModel.autoOnOpen.collectAsState()
+    val aiPendingCount by aiViewModel.pendingCount.collectAsState()
+    val aiRunState by aiViewModel.runState.collectAsState()
+    var editingField by remember { mutableStateOf<AiEditField?>(null) }
     val scope = rememberCoroutineScope()
 
     LazyColumn(
@@ -168,6 +191,65 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
 
             item {
                 RoundedColumn {
+                    ItemTitle(text = stringResource(R.string.ai_settings))
+                    Item(
+                        onClick = { editingField = AiEditField.KEY },
+                        text = R.string.ai_api_key.str,
+                        sub = if (aiApiKey.isBlank()) {
+                            R.string.ai_api_key_not_set.str
+                        } else {
+                            "••••${aiApiKey.takeLast(4)}"
+                        },
+                        iconPainter = rememberVectorPainter(Icons.Outlined.Key),
+                    )
+                    Item(
+                        onClick = { editingField = AiEditField.BASE_URL },
+                        text = R.string.ai_base_url.str,
+                        sub = aiBaseUrl,
+                        iconPainter = rememberVectorPainter(Icons.Outlined.Link),
+                    )
+                    Item(
+                        onClick = { editingField = AiEditField.MODEL },
+                        text = R.string.ai_model.str,
+                        sub = aiModel,
+                        iconPainter = rememberVectorPainter(Icons.Outlined.SmartToy),
+                    )
+                    ItemSwitcher(
+                        state = aiAutoOnOpen,
+                        onChange = { aiViewModel.setAutoOnOpen(it) },
+                        text = stringResource(R.string.ai_auto_on_open),
+                        sub = stringResource(R.string.ai_auto_on_open_sub),
+                        iconPainter = rememberVectorPainter(Icons.Outlined.AutoAwesome),
+                        iconPaddingValues = PaddingValues(all = 2.dp),
+                        iconColor = SaltTheme.colors.text,
+                    )
+                    Item(
+                        onClick = {
+                            if (aiApiKey.isBlank()) {
+                                editingField = AiEditField.KEY
+                            } else {
+                                aiViewModel.summarizeNow()
+                            }
+                        },
+                        text = R.string.ai_summarize_now.str,
+                        sub = summaryRunLabel(aiPendingCount, aiRunState),
+                        iconPainter = rememberVectorPainter(Icons.Outlined.PlayArrow),
+                    )
+                    Item(
+                        onClick = { navController.navigate(Screen.SummaryList) },
+                        text = R.string.ai_open_summary.str,
+                        sub = if (aiPendingCount > 0) {
+                            stringResource(R.string.ai_pending_days, aiPendingCount)
+                        } else {
+                            stringResource(R.string.ai_all_done)
+                        },
+                        iconPainter = rememberVectorPainter(Icons.Outlined.Article),
+                    )
+                }
+            }
+
+            item {
+                RoundedColumn {
                     ItemTitle(text = stringResource(R.string.safe))
                     Item(
                         onClick = {
@@ -191,7 +273,35 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 Spacer(modifier = Modifier.height(120.dp))
             }
         })
+
+    when (editingField) {
+        AiEditField.KEY -> AiTextSettingDialog(
+            title = stringResource(R.string.ai_api_key),
+            initialValue = aiApiKey,
+            isPassword = true,
+            onDismissRequest = { editingField = null },
+            onSave = aiViewModel::saveApiKey,
+        )
+
+        AiEditField.BASE_URL -> AiTextSettingDialog(
+            title = stringResource(R.string.ai_base_url),
+            initialValue = aiBaseUrl,
+            onDismissRequest = { editingField = null },
+            onSave = aiViewModel::saveBaseUrl,
+        )
+
+        AiEditField.MODEL -> AiTextSettingDialog(
+            title = stringResource(R.string.ai_model),
+            initialValue = aiModel,
+            onDismissRequest = { editingField = null },
+            onSave = aiViewModel::saveModel,
+        )
+
+        null -> Unit
+    }
 }
+
+private enum class AiEditField { KEY, BASE_URL, MODEL }
 
 @Composable
 private fun fontScaleLabel(percent: Int): String = when (percent) {

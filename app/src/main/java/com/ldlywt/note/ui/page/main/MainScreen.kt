@@ -17,6 +17,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Event
@@ -150,6 +151,7 @@ fun MainScreen(navController: NavHostController) {
                 Spacer(Modifier.height(12.dp))
 
                 val extraItems = listOf(
+                    Triple(R.string.ai_summary, Icons.Outlined.AutoAwesome, Screen.SummaryList),
                     Triple(R.string.statistics, Icons.Outlined.BarChart, Screen.Statistics),
                     Triple(R.string.recycle_bin, Icons.Outlined.DeleteOutline, Screen.RecycleBin)
                 )

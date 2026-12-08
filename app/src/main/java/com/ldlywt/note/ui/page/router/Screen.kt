@@ -32,4 +32,7 @@ sealed class Screen {
 
     @Serializable
     object RecycleBin : Screen()
+
+    @Serializable
+    object SummaryList : Screen()
 }

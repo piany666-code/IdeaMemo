@@ -238,4 +238,39 @@
     <string name="voice_note">Voice</string>
     <string name="play_audio">Play</string>
     <string name="pause_audio">Pause</string>
+
+    <!-- AI summary -->
+    <string name="ai_summary">AI Summary</string>
+    <string name="ai_settings">AI Summary</string>
+    <string name="ai_api_key">API Key</string>
+    <string name="ai_api_key_not_set">Not set</string>
+    <string name="ai_base_url">Base URL</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_auto_on_open">Summarize on open</string>
+    <string name="ai_auto_on_open_sub">On the first launch each day, fill in summaries missing for past days</string>
+    <string name="ai_summarize_now">Summarize now</string>
+    <string name="ai_open_summary">View summaries</string>
+    <string name="ai_pending_days">%1$d day(s) pending</string>
+    <string name="ai_all_done">All past days are summarized</string>
+    <string name="ai_running">Summarizing %1$s (%2$d/%3$d)</string>
+    <string name="ai_finished">Done %1$d day(s), %2$d remaining</string>
+    <string name="ai_finished_with_failure">Stopped after %1$d day(s), %2$d remaining</string>
+    <string name="ai_notes_count">%1$d notes</string>
+    <string name="ai_summary_failed">Failed: %1$s</string>
+    <string name="ai_retry">Retry</string>
+    <string name="ai_regenerate">Regenerate</string>
+    <string name="ai_copied">Copied</string>
+    <string name="ai_set_key">Set API Key</string>
+    <string name="ai_need_key_title">No API Key yet</string>
+    <string name="ai_need_key_message">Once set, past days will be summarized on the first launch each day.</string>
+    <string name="ai_empty_title">No summaries yet</string>
+    <string name="ai_empty_message">Past days are summarized on the first launch each day, or tap “Summarize now”.</string>
+    <string name="ai_error_not_configured">API Key is not configured</string>
+    <string name="ai_error_unauthorized">API Key is invalid or unauthorized</string>
+    <string name="ai_error_not_found">Base URL or model name is incorrect</string>
+    <string name="ai_error_rate_limited">Too many requests, please try again later</string>
+    <string name="ai_error_server">Service error, please try again later</string>
+    <string name="ai_error_network">Network error, please check your connection</string>
+    <string name="ai_error_empty">The model returned an empty response</string>
+    <string name="ai_error_unknown">Unknown error</string>
 </resources>
