@@ -98,6 +98,8 @@ fun MainScreen(navController: NavHostController) {
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
+            val drawerContentComposed =
+                drawerState.isOpen || drawerState.targetValue == DrawerValue.Open
             val configuration = LocalConfiguration.current
             val drawerWidth = (configuration.screenWidthDp * 0.8f).dp
             ModalDrawerSheet(
@@ -106,10 +108,13 @@ fun MainScreen(navController: NavHostController) {
                 drawerContentColor = SaltTheme.colors.text
             ) {
                 Spacer(Modifier.height(24.dp))
-                SettingsHeadLayout()
-                Spacer(Modifier.height(12.dp))
-                HeatContent()
-                Spacer(Modifier.height(12.dp))
+                // 抽屉关着时不构建统计和热力图，冷启动少组合一批重内容
+                if (drawerContentComposed) {
+                    SettingsHeadLayout()
+                    Spacer(Modifier.height(12.dp))
+                    HeatContent()
+                    Spacer(Modifier.height(12.dp))
+                }
                 destinations.forEachIndexed { index, destination ->
                     val selected = destination.route == currentDestination
                     NavigationDrawerItem(

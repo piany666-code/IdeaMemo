@@ -40,7 +40,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
@@ -56,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -74,10 +77,10 @@ import com.ldlywt.note.utils.handlePickFiles
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.moriafly.salt.ui.SaltTheme
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun ChatInputDialog(
     isShow: Boolean,
@@ -102,6 +105,9 @@ fun ChatInputDialog(
     )
 
     var isFocused by remember { mutableStateOf(false) }
+    // 窗口尚未拿到焦点时请求焦点会被系统丢弃，等拿到焦点再请求，不再固定延时
+    val isWindowFocused = LocalWindowInfo.current.isWindowFocused
+    var hasRequestedInitialFocus by remember { mutableStateOf(false) }
     val isActive by remember {
         derivedStateOf {
             isFocused || text.text.isNotEmpty() ||
@@ -164,11 +170,17 @@ fun ChatInputDialog(
     }
 
     // 冷启动或重新展开时自动聚焦并弹出键盘，实现「打开就打字」
-    LaunchedEffect(isShow) {
-        if (isShow && !recordState.isRecording) {
-            delay(150)
-            runCatching { focusRequester.requestFocus() }
-            softwareKeyboardController?.show()
+    LaunchedEffect(isShow, isWindowFocused, recordState.isRecording) {
+        if (!isShow || !isWindowFocused || recordState.isRecording || hasRequestedInitialFocus) {
+            return@LaunchedEffect
+        }
+        repeat(3) {
+            if (runCatching { focusRequester.requestFocus() }.isSuccess) {
+                hasRequestedInitialFocus = true
+                softwareKeyboardController?.show()
+                return@LaunchedEffect
+            }
+            withFrameNanos { }
         }
     }
 

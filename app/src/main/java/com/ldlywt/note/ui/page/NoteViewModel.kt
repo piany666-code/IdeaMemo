@@ -15,6 +15,7 @@ import com.ldlywt.note.utils.SharedPreferencesUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,6 +45,9 @@ class NoteViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) : 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val _notes: StateFlow<List<NoteShowBean>> = sortTime.flatMapLatest { newSortTime ->
         tagNoteRepo.queryAllMemosFlow(newSortTime.name)
+    }.onEach { notes ->
+        // 热力图统计不参与首页列表的组装：先把列表发出去，统计在后台算完再刷新
+        updateLocalDateMaps(notes)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(),
@@ -58,7 +63,6 @@ class NoteViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) : 
         } else {
             notes.filter { it.doesMatchSearchQuery(state.searchQuery) }
         }
-        getLocalDateMap(notes)
         state.copy(
             notes = filteredNotes
         )
@@ -82,34 +86,40 @@ class NoteViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) : 
     var dateFirstImageMap = mutableStateMapOf<LocalDate, String?>()
         private set
 
-    private suspend fun getLocalDateMap(notes: List<NoteShowBean>) = withContext(Dispatchers.IO) {
-        val sortTime = SharedPreferencesUtils.sortTime.first()
-        val countMap: MutableMap<LocalDate, Int> = mutableMapOf()
-        val imageMap: MutableMap<LocalDate, String?> = mutableMapOf()
-        
-        notes.forEach { noteShow ->
-            val showTime = if (sortTime == SortTime.UPDATE_TIME_DESC || sortTime == SortTime.UPDATE_TIME_ASC) 
-                noteShow.note.updateTime else noteShow.note.createTime
-            val localDate = Instant.ofEpochMilli(showTime).atZone(ZoneId.systemDefault()).toLocalDate()
-            
-            countMap[localDate] = countMap.getOrElse(localDate) { 0 } + 1
-            
-            // 如果当天还没记录图片，且当前笔记有图片，记录第一张
-            if (!imageMap.containsKey(localDate)) {
-                val firstImage = noteShow.note.attachments.firstOrNull {
-                    it.type == Attachment.Type.IMAGE && it.path.isNotBlank()
-                }
-                if (firstImage != null) {
-                    imageMap[localDate] = firstImage.path
+    private var localDateMapsJob: Job? = null
+
+    private fun updateLocalDateMaps(notes: List<NoteShowBean>) {
+        localDateMapsJob?.cancel()
+        localDateMapsJob = viewModelScope.launch(Dispatchers.IO) {
+            val sortTime = SharedPreferencesUtils.sortTime.first()
+            val countMap: MutableMap<LocalDate, Int> = mutableMapOf()
+            val imageMap: MutableMap<LocalDate, String?> = mutableMapOf()
+
+            notes.forEach { noteShow ->
+                val showTime = if (sortTime == SortTime.UPDATE_TIME_DESC || sortTime == SortTime.UPDATE_TIME_ASC)
+                    noteShow.note.updateTime else noteShow.note.createTime
+                val localDate = Instant.ofEpochMilli(showTime).atZone(ZoneId.systemDefault()).toLocalDate()
+
+                countMap[localDate] = countMap.getOrElse(localDate) { 0 } + 1
+
+                // 如果当天还没记录图片，且当前笔记有图片，记录第一张
+                if (!imageMap.containsKey(localDate)) {
+                    val firstImage = noteShow.note.attachments.firstOrNull {
+                        it.type == Attachment.Type.IMAGE && it.path.isNotBlank()
+                    }
+                    if (firstImage != null) {
+                        imageMap[localDate] = firstImage.path
+                    }
                 }
             }
-        }
-        
-        withContext(Dispatchers.Main) {
-            levelMemosMap.clear()
-            levelMemosMap.putAll(convertToLevelMap(countMap))
-            dateFirstImageMap.clear()
-            dateFirstImageMap.putAll(imageMap)
+
+            val levelMap = convertToLevelMap(countMap)
+            withContext(Dispatchers.Main) {
+                levelMemosMap.clear()
+                levelMemosMap.putAll(levelMap)
+                dateFirstImageMap.clear()
+                dateFirstImageMap.putAll(imageMap)
+            }
         }
     }
 
