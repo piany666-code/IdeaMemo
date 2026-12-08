@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -21,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -207,22 +205,16 @@ fun MemoPreviewPage(memoId: Long) {
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                 }
-                if (note?.isSummary == true) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Outlined.AutoAwesome,
-                            contentDescription = null,
-                            tint = SaltTheme.colors.highlight,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.ai_summary_badge),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = SaltTheme.colors.highlight
-                        )
-                    }
+                if (note != null && note.isSummary) {
+                    Text(
+                        text = stringResource(
+                            R.string.ai_summary_title,
+                            note.createTime.toTime().substringBefore(' ')
+                        ),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = SaltTheme.colors.highlight
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 Text(

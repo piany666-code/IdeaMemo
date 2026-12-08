@@ -242,6 +242,7 @@
     <!-- AI summary -->
     <string name="ai_summary">AI Summary</string>
     <string name="ai_summary_badge">AI Summary</string>
+    <string name="ai_summary_title">%1$s AI Summary</string>
     <string name="ai_refs_title">Referenced notes</string>
     <string name="ai_ref_deleted">The original note has been deleted</string>
     <string name="ai_settings">AI Summary</string>
