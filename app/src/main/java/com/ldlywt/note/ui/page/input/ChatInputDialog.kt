@@ -54,6 +54,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -198,6 +199,15 @@ fun ChatInputDialog(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            // 输入区是浮在列表之上的，空白处没有可点击的子元素，
+            // 需要自己消费触摸事件，否则会穿透到下方的笔记卡片
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent().changes.forEach { it.consume() }
+                    }
+                }
+            }
             .shadow(elevation = 24.dp) // 增加上边缘阴影
             .background(color = SaltTheme.colors.background) // 移除背景圆角以贴合边缘
             .border(width = 1.dp, color = SaltTheme.colors.subText.copy(alpha = 0.05f))
