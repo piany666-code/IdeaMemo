@@ -1,8 +1,10 @@
 package com.ldlywt.note.db.repo
 
 import androidx.room.withTransaction
+import com.ldlywt.note.ai.ImageLabel
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.DayRecordCount
+import com.ldlywt.note.bean.ImageTag
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.PendingDay
 import com.ldlywt.note.bean.PeriodReport
@@ -17,6 +19,8 @@ import com.ldlywt.note.db.dao.PeriodReportDao
 import com.ldlywt.note.db.dao.SummaryDao
 import com.ldlywt.note.db.dao.SummaryRefDao
 import kotlinx.coroutines.flow.Flow
+import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
@@ -71,10 +75,12 @@ class SummaryRepository @Inject constructor(
         model: String,
         sourceMaxUpdateTime: Long,
         existing: Summary?,
+        imageLabels: Map<String, ImageLabel> = emptyMap(),
     ): Summary = database.withTransaction {
         val timestamp = timelineTimestamp(day)
-        val images = summaryImages(notes)
         val existingNote = findSummaryNote(existing, day)
+        val previousTags = existingNote?.attachments.orEmpty().associateBy { it.path }
+        val images = summaryImages(notes, imageLabels, previousTags)
         val noteId = if (existingNote != null) {
             existingNote.content = content
             existingNote.isSummary = true
@@ -274,12 +280,53 @@ class SummaryRepository @Inject constructor(
     }
 }
 
-/** 日总结记录复用当天记录里的图片，方便在时间流里直接看到现场照/文件照。 */
-internal fun summaryImages(notes: List<Note>): List<Attachment> =
+/**
+ * 日总结记录复用当天记录里的图片，并带上日总结给图片打的类型/说明；
+ * 本次没拿到标注（模型未按格式输出）时保留上次的标注。
+ */
+internal fun summaryImages(
+    notes: List<Note>,
+    imageLabels: Map<String, ImageLabel> = emptyMap(),
+    previous: Map<String, Attachment> = emptyMap(),
+): List<Attachment> =
     notes.sortedBy { it.createTime }
         .flatMap { it.attachments }
         .filter { it.type == Attachment.Type.IMAGE && it.path.isNotBlank() }
         .distinctBy { it.path }
+        .map { attachment ->
+            val label = imageLabels[attachment.path]
+            when {
+                label != null -> attachment.copy(aiTag = label.tag, aiNote = label.note)
+                else -> previous[attachment.path]
+                    ?.let { attachment.copy(aiTag = it.aiTag, aiNote = it.aiNote) }
+                    ?: attachment
+            }
+        }
+
+/** 周报生成用的文件照说明，按日期分组；现场照及其他照片不再送入模型。 */
+internal fun summaryFileImageNotes(notes: List<Note>): Map<String, List<String>> =
+    notes.groupBy { noteDay(it) }
+        .mapValues { (_, dayNotes) ->
+            dayNotes.sortedBy { it.createTime }
+                .flatMap { it.attachments }
+                .filter { it.type == Attachment.Type.IMAGE && it.aiTag == ImageTag.FILE && it.aiNote.isNotBlank() }
+                .map { it.aiNote.trim() }
+                .distinct()
+        }
+        .filterValues { it.isNotEmpty() }
+
+/** 周报/月报卡片展示用的代表图：只挑文件照，避免整屏现场照。 */
+internal fun summaryFileImagePaths(notes: List<Note>, max: Int): List<String> =
+    notes.sortedBy { it.createTime }
+        .flatMap { it.attachments }
+        .filter { it.type == Attachment.Type.IMAGE && it.aiTag == ImageTag.FILE && it.path.isNotBlank() }
+        .distinctBy { it.path }
+        .filter { File(it.path).isFile }
+        .take(max)
+        .map { it.path }
+
+private fun noteDay(note: Note): String =
+    Instant.ofEpochMilli(note.createTime).atZone(ZoneId.systemDefault()).toLocalDate().toString()
 
 internal fun buildSummaryRefs(summaryNoteId: Long, notes: List<Note>): List<SummaryRef> =
     notes.sortedBy { it.createTime }.mapIndexed { index, note ->

@@ -11,6 +11,8 @@ import com.ldlywt.note.bean.ReportType
 import com.ldlywt.note.db.repo.SummaryRepository
 import com.ldlywt.note.db.repo.computePendingMonthly
 import com.ldlywt.note.db.repo.computePendingWeekly
+import com.ldlywt.note.db.repo.summaryFileImageNotes
+import com.ldlywt.note.db.repo.summaryFileImagePaths
 import com.ldlywt.note.utils.SettingsPreferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -342,47 +344,25 @@ class SummaryRunner @Inject constructor(
             pending.period.startDate,
             pending.period.endDate,
         )
-        val images = loadImages(summaryNotes, MAX_WEEK_IMAGES) { note, index ->
-            val date = Instant.ofEpochMilli(note.createTime)
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate()
-                .toString()
-            "$date 图片$index："
-        }
-        val prompt = PromptBuilder.buildWeekly(pending.period, summaries)
-        val userPrompt = if (images.isEmpty()) {
-            prompt.user
-        } else {
-            prompt.user + "\n\n（以上每日摘要随附 ${images.size} 张图片，已按日期顺序附在本消息后。）"
-        }
+        // 周报不再读图：现场照/文件照的说明已由日总结写好，这里只取文件照的文字说明
+        val fileNotes = summaryFileImageNotes(summaryNotes)
+        val imagePaths = summaryFileImagePaths(summaryNotes, MAX_WEEK_IMAGES)
+        val prompt = PromptBuilder.buildWeekly(pending.period, summaries, fileNotes)
         Log.i(
             TAG,
-            "weekly report ${pending.period.periodKey}: days=${summaries.size}, images=${images.size}",
+            "weekly report ${pending.period.periodKey}: days=${summaries.size}, " +
+                    "fileImageNotes=${fileNotes.values.sumOf { it.size }}, images=${imagePaths.size}",
         )
 
-        var result = aiClient.complete(
+        val result = aiClient.complete(
             apiKey = settings.apiKey,
             baseUrl = settings.baseUrl,
             model = settings.model,
             timeoutSeconds = settings.timeoutSeconds,
             systemPrompt = prompt.system,
-            userPrompt = userPrompt,
-            images = images.map { it.chatImage },
+            userPrompt = prompt.user,
             maxTokens = REPORT_MAX_TOKENS,
         )
-        if (result is AiResult.Failure && result.error == AiError.BAD_REQUEST && images.isNotEmpty()) {
-            Log.w(TAG, "weekly image request rejected, retry without images")
-            result = aiClient.complete(
-                apiKey = settings.apiKey,
-                baseUrl = settings.baseUrl,
-                model = settings.model,
-                timeoutSeconds = settings.timeoutSeconds,
-                systemPrompt = prompt.system,
-                userPrompt = prompt.user,
-                images = emptyList(),
-                maxTokens = REPORT_MAX_TOKENS,
-            )
-        }
 
         return when (result) {
             is AiResult.Success -> {
@@ -392,7 +372,7 @@ class SummaryRunner @Inject constructor(
                     model = settings.model,
                     sourceCount = pending.sourceCount,
                     sourceMaxUpdateTime = pending.sourceMaxUpdateTime,
-                    imagePaths = images.map { it.path },
+                    imagePaths = imagePaths,
                     existing = existing,
                 )
                 null
@@ -511,13 +491,17 @@ class SummaryRunner @Inject constructor(
 
         return when (result) {
             is AiResult.Success -> {
+                val parsed = ImageTagParser.split(result.content)
+                val labels = mapLabelsToPaths(images.map { it.path }, parsed.labels)
+                Log.i(TAG, "summarize ${day.day}: image labels=${labels.size}")
                 repository.saveGeneratedSummary(
                     day = day.day,
-                    content = result.content,
+                    content = parsed.content,
                     notes = notes,
                     model = settings.model,
                     sourceMaxUpdateTime = day.maxUpdateTime,
                     existing = existing,
+                    imageLabels = labels,
                 )
                 null
             }
@@ -621,6 +605,7 @@ class SummaryRunner @Inject constructor(
         const val DAILY_MAX_TOKENS = 2_000
         const val REPORT_MAX_TOKENS = 3_000
         const val MAX_IMAGES = 4
+        // 周报/月报卡片最多展示的文件照数量；生成报告时不再送图
         const val MAX_WEEK_IMAGES = 6
         const val MAX_MONTH_IMAGES = 9
         const val MAX_IMAGE_BYTES = 5 * 1024 * 1024

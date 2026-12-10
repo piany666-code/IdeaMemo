@@ -4,6 +4,14 @@ import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
 
+/** 日总结给图片打的标记，周报/月报据此筛选图片，避免重复读图。 */
+object ImageTag {
+    const val SCENE = "现场照"
+    const val FILE = "文件照"
+    const val OTHER = "其他"
+    const val IRRELEVANT = "无关"
+}
+
 @Serializable
 @Parcelize
 data class Attachment(
@@ -11,6 +19,8 @@ data class Attachment(
     val path: String = "",
     val description: String = "",
     val fileName: String = "",
+    val aiTag: String = "",
+    val aiNote: String = "",
 ) : Parcelable {
     enum class Type { AUDIO, IMAGE, VIDEO, GENERIC, FILE }
 

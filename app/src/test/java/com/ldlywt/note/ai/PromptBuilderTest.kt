@@ -82,6 +82,26 @@ class PromptBuilderTest {
     }
 
     @Test
+    fun `weekly prompt appends file image notes only`() {
+        val period = ReportPeriod(
+            type = ReportType.WEEK,
+            periodKey = "2026-W49",
+            startDate = "2026-11-30",
+            endDate = "2026-12-06",
+        )
+        val summaries = listOf(Summary(date = "2026-12-01", content = "完成验收"))
+
+        val prompt = PromptBuilder.buildWeekly(
+            period,
+            summaries,
+            fileNotes = mapOf("2026-12-01" to listOf("验收单：金额 12 万元")),
+        )
+
+        assertTrue(prompt.user.contains("[文件照] 验收单：金额 12 万元"))
+        assertFalse(prompt.user.contains("现场照"))
+    }
+
+    @Test
     fun `builds monthly prompt from weekly reports`() {
         val period = ReportPeriod(
             type = ReportType.MONTH,

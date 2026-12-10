@@ -23,18 +23,21 @@ object PromptBuilder {
     val systemPrompt: String = """
         你是工作留痕助手。根据用户当天的零散记录，整理成简洁的当日工作总结。
         要求：
-        1. 只输出以下两段，不要额外解释：
+        1. 只输出以下三段，不要额外解释：
         完成事项：
         - ……
         问题：
         - ……（没有则写“无”）
+        图片标注：
+        - 1｜文件照｜……
         2. 每条以动词开头，合并同类项，去掉口语、重复和与工作无关的内容。
         3. 缺失的量化数据写“待补充”，不要编造数字、人名、项目名。
-        4. 图片只作为记录的补充信息，描述要概括、抓重点：
-           - 工作现场照：写清在什么场合、正在做什么即可，不要罗列环境里有什么。
-           - 文件、截图、表格类图片：概括文件主题和关键内容，提取关键数据、指标或结论。
-           - 与工作无关或看不清的图片：忽略，不要强行描述。
-        5. 图片信息只在能补充完成事项时简要写入，不要单独写“图片描述”段落。
+        4. 图片标注逐张对应随消息附上的图片，按附图顺序编号，格式为“序号｜类型｜一句话说明”；类型只能是文件照、现场照、其他、无关。
+           - 文件、截图、表格类图片标为“文件照”，写明文件主题和关键内容，提取关键数据、指标或结论。
+           - 工作现场照标为“现场照”，只写清在什么场合、正在做什么，不要罗列环境里有什么。
+           - 与工作无关或看不清的标为“无关”，说明可留空。
+           - 没有附图时，图片标注写“无”。
+        5. 完成事项可引用文件照里的关键数据，但不要逐张描述图片，图片内容只写在图片标注里。
     """.trimIndent()
 
     val weeklySystemPrompt: String = """
@@ -49,7 +52,8 @@ object PromptBuilder {
         3. 保留量化数据；缺失的写“待补充”，不要编造数字、人名、项目名。
         4. 关键数据与产出只写可衡量的结果、交付物或关键指标；没有则写“无”。
         5. 问题与风险写实际遇到的阻塞或需要关注的事项；没有则写“无”。
-        6. 如果随消息附带图片，只在与本周工作相关时参考，不要逐张描述。
+        6. 每日摘要中标注为[文件照]的内容来自当天的工作文件，可作为量化依据参考，不要逐条罗列。
+        7. 不要描述现场照片，现场照只在需要说明工作场合时一笔带过。
     """.trimIndent()
 
     val monthlySystemPrompt: String = """
@@ -87,11 +91,15 @@ object PromptBuilder {
         return AiPrompt(system = systemPrompt, user = builder.toString().trim())
     }
 
-    fun buildWeekly(period: ReportPeriod, summaries: List<Summary>): AiPrompt {
+    fun buildWeekly(
+        period: ReportPeriod,
+        summaries: List<Summary>,
+        fileNotes: Map<String, List<String>> = emptyMap(),
+    ): AiPrompt {
         val builder = StringBuilder(
             "周期：${period.startDate} 至 ${period.endDate}\n每日摘要（共 ${summaries.size} 天）：\n"
         )
-        val truncated = appendSummaries(builder, summaries)
+        val truncated = appendSummaries(builder, summaries, fileNotes)
         if (truncated) {
             builder.append("\n（每日摘要过长，已截断）")
         }
@@ -117,10 +125,17 @@ object PromptBuilder {
         return AiPrompt(system = monthlySystemPrompt, user = builder.toString().trim())
     }
 
-    private fun appendSummaries(builder: StringBuilder, summaries: List<Summary>): Boolean {
+    private fun appendSummaries(
+        builder: StringBuilder,
+        summaries: List<Summary>,
+        fileNotes: Map<String, List<String>>,
+    ): Boolean {
         var truncated = false
         summaries.sortedBy { it.date }.forEach { summary ->
-            val block = "${summary.date}\n${summary.content.trim()}\n"
+            val notesBlock = fileNotes[summary.date]
+                .orEmpty()
+                .joinToString("") { "[文件照] ${it.trim()}\n" }
+            val block = "${summary.date}\n${summary.content.trim()}\n$notesBlock"
             if (builder.length + block.length > MAX_REPORT_CHARS) {
                 truncated = true
                 return@forEach

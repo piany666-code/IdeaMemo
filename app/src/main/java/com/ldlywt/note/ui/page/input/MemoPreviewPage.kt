@@ -171,6 +171,35 @@ fun MemoPreviewPage(memoId: Long) {
                         )
                     }
                 }
+
+                // 图片下方显示日总结打的标记，只在详情里出现，时间流卡片保持干净
+                val currentImage = images.getOrNull(pagerState.currentPage)
+                if (currentImage != null && (currentImage.aiTag.isNotBlank() || currentImage.aiNote.isNotBlank())) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        if (currentImage.aiTag.isNotBlank()) {
+                            Text(
+                                text = currentImage.aiTag,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = SaltTheme.colors.highlight
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        if (currentImage.aiNote.isNotBlank()) {
+                            Text(
+                                text = currentImage.aiNote,
+                                modifier = Modifier.weight(1f),
+                                fontSize = 12.sp,
+                                color = SaltTheme.colors.subText
+                            )
+                        }
+                    }
+                }
             }
 
             if (audios.isNotEmpty()) {
