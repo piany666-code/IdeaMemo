@@ -111,6 +111,21 @@ fun AllNotePage(
     val sortTime by SharedPreferencesUtils.sortTime.collectAsState(SortTime.UPDATE_TIME_DESC)
     var lastScrolledSortTime by rememberSaveable { mutableStateOf<SortTime?>(null) }
 
+    val pendingScrollNoteId by memosViewModel.pendingScrollNoteId.collectAsState()
+
+    // 新记录入库后顺滑滚动到它（默认排序下即列表顶部），而不是生硬地跳转。
+    // 滚动信号可能先于列表刷新到达，目标还没出现在 list 里时先不处理，等下一次列表变化再定位。
+    LaunchedEffect(pendingScrollNoteId, noteState.notes) {
+        val targetNoteId = pendingScrollNoteId ?: return@LaunchedEffect
+        val targetIndex = noteState.notes.indexOfFirst { it.note.noteId == targetNoteId }
+        if (targetIndex < 0) return@LaunchedEffect
+        memosViewModel.consumePendingScroll()
+        // 动画放在页面作用域里，避免列表刷新导致 effect 重启时把滚动打断
+        coroutineScope.launch {
+            listState.animateScrollToItem(targetIndex)
+        }
+    }
+
     fun exitSelectionMode() {
         selectionMode = false
         selectedIds.clear()

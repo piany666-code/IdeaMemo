@@ -60,6 +60,13 @@ class NoteViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(NoteState())
 
+    /** 新增记录后待滚动定位的 noteId，首页消费后置空 */
+    private val _pendingScrollNoteId = MutableStateFlow<Long?>(null)
+    val pendingScrollNoteId: StateFlow<Long?> = _pendingScrollNoteId
+
+    fun consumePendingScroll() {
+        _pendingScrollNoteId.value = null
+    }
 
     val state = combine(_state, _notes) { state, notes ->
         val filteredNotes = if (state.searchQuery.isBlank()) {
@@ -150,7 +157,11 @@ class NoteViewModel @Inject constructor(
 
     fun insertOrUpdate(note: Note, removedAttachments: List<Attachment> = emptyList()) {
         viewModelScope.launch(Dispatchers.IO) {
-            tagNoteRepo.insertOrUpdate(note)
+            val isNewNote = note.noteId == 0L
+            val noteId = tagNoteRepo.insertOrUpdate(note)
+            if (isNewNote) {
+                _pendingScrollNoteId.value = noteId
+            }
             // 笔记保存成功后再清理被移除的附件文件
             tagNoteRepo.deleteUnreferencedAttachmentFiles(removedAttachments)
             // 编辑总结记录时同步摘要页内容
